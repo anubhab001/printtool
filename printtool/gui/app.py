@@ -3,6 +3,7 @@ from __future__ import annotations
 import dataclasses
 import sys
 import zipfile
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -36,6 +37,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .. import i18n
 from ..core import device
 from ..core import archive, backend, discovery, network_printer, pages, preview, schedule as schedule_core
 from ..core import settings
@@ -53,15 +55,19 @@ from .queue_list import (
     RemoveDropZone,
     StatusGlyphDelegate,
 )
+from ..i18n import t, tid
 from .resources import asset_path
 from .widgets import SettingsWidget
 
 _ICON_PROVIDER = QFileIconProvider()
+i18n.configure(Path(asset_path("printer-icon.png")).parent / "lang")
 
 
 def _n(count, word: str) -> str:
-    """Singular for 0 and 1, plural from 2 on."""
-    return word if (count or 0) <= 1 else word + "s"
+    """"Files: 3": the word in the singular, then the count (one form for every count, in every language)."""
+    return tid(f"n_{word}", n=count or 0)
+
+
 _INDENT = "  "
 GROUP_HEADER_ROLE = Qt.UserRole + 10
 
@@ -71,7 +77,7 @@ def _depth(text: str) -> int:
 
 
 class PrintWorker(QThread):
-    job_status = Signal(str, str, str)  # path, status value, message
+    job_status = Signal(str, str, str)
     finished_all = Signal()
 
     def __init__(self, jobs: list[PrintJob], auto_preview: bool = False) -> None:
@@ -101,7 +107,7 @@ class PrintWorker(QThread):
 
             if self._cancel_requested:
                 job.status = JobStatus.CANCELLED
-                self.job_status.emit(job.job_id, JobStatus.CANCELLED.value, "cancelled")
+                self.job_status.emit(job.job_id, JobStatus.CANCELLED.value, tid("status_cancelled"))
                 continue
 
             job.status = JobStatus.PRINTING
@@ -113,15 +119,18 @@ class PrintWorker(QThread):
                     job.pending_extract = None
                 except (KeyError, ValueError, OSError) as exc:
                     job.status = JobStatus.FAILED
-                    self.job_status.emit(job.job_id, job.status.value, f"could not extract from zip: {exc}")
+                    self.job_status.emit(job.job_id, job.status.value, tid("extract_failed", error=exc))
                     continue
             if self._auto_preview:
                 preview.open_in_default_viewer(job.path)
             print_path = job.path
             # The stamp goes on each original page first, so on a sheet of several pages it shrinks along with its page.
             st = job.settings
-            if st.stamp_date or st.page_numbers or st.signature:
-                stamped = pages.stamp_pdf(print_path, st.stamp_date, st.page_numbers, st.signature)
+            if st.stamp_date or st.page_numbers or st.signature or st.signature_place or st.watermark:
+                from ..core import marks as _marks
+
+                stamped = pages.stamp_pdf(print_path, st.stamp_date, st.page_numbers, st.signature,
+                                          _marks.SignaturePlace.from_dict(st.signature_place), _marks.Watermark.from_dict(st.watermark))
                 if stamped is not None:
                     print_path = stamped
             if job.settings.pages_per_sheet > 1 or job.settings.pages_rows:
@@ -159,17 +168,17 @@ class FileSettingsDialog(QDialog):
 class AddNetworkPrinterDialog(QDialog):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Include network printer by IP")
+        self.setWindowTitle(t("Include network printer by IP"))
 
         self.name_edit = QLineEdit()
         self.ip_edit = QLineEdit()
-        self.ip_edit.setPlaceholderText("e.g., 192.168.1.50")
+        self.ip_edit.setPlaceholderText(t("e.g., 192.168.1.50"))
         self.protocol_combo = QComboBox()
         self.protocol_combo.addItems(["ipp", "socket"])
         self.port_spin = QSpinBox()
         self.port_spin.setRange(0, 65535)
         self.port_spin.setValue(0)
-        self.port_spin.setSpecialValueText("default")
+        self.port_spin.setSpecialValueText(t("default"))
 
         form = QFormLayout()
         form.addRow("Name", self.name_edit)
@@ -193,7 +202,7 @@ class AddNetworkPrinterDialog(QDialog):
 class ScheduleDialog(QDialog):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Schedule queue for later")
+        self.setWindowTitle(t("Schedule queue for later"))
 
         self.when_edit = QDateTimeEdit(datetime.now())
         self.when_edit.setCalendarPopup(True)
@@ -216,17 +225,18 @@ class ScheduleDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    counted = Signal(str, object)  # job id, its page count (from the background)
+    counted = Signal(str, object)
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("printtool")
         self.setWindowIcon(QIcon(asset_path("printer-icon.png")))
         self.resize(900, 600)
+        self._base_font = getattr(QApplication.instance(), "base_font", QApplication.font())  # before a language's own letters are added
 
-        self.jobs: dict[str, PrintJob] = {}  # keyed by str(path)
+        self.jobs: dict[str, PrintJob] = {}
         self.worker: PrintWorker | None = None
         self._print_run_started: datetime | None = None
-        self._page_count_cache: dict[str, int] = {}  # job_id -> pages, filled in lazily
+        self._page_count_cache: dict[str, int] = {}
         # Pages are counted in the background (a large PDF takes a while); the counts fill in as they come.
         from concurrent.futures.thread import ThreadPoolExecutor  # its own module: a lazily loaded package breaks in a frozen build
 
@@ -237,12 +247,13 @@ class MainWindow(QMainWindow):
         self._count_timer.setInterval(120)
         self._count_timer.timeout.connect(self._counts_arrived)
         self.counted.connect(self._on_counted)
+        # pypdf (0.65 s to load) is brought in once the window is up, so the first file added does not wait for it.
+        QTimer.singleShot(300, self._warm_up)
 
         printers = backend.list_printers()
         default = backend.default_printer()
         self._printers = printers  # reused by dialogs, so opening one does not re-query printers
 
-        # Left: The queue and the buttons that add to it.
         self.file_list = QueueList()
         self.file_list.setItemDelegate(StatusGlyphDelegate(self.file_list))
         self.file_list.itemDoubleClicked.connect(self._edit_selected_settings)
@@ -310,6 +321,7 @@ class MainWindow(QMainWindow):
         # Wide enough for the longest choice, so the combo never changes size.
         self.sort_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.sort_combo.setFixedWidth(self.sort_combo.sizeHint().width())
+        QTimer.singleShot(0, self._fit_sort_combo)
 
         queue_header = QHBoxLayout()
         queue_header.addWidget(QLabel("Queue"))
@@ -318,7 +330,7 @@ class MainWindow(QMainWindow):
         formats_btn.setMinimumWidth(formats_btn.fontMetrics().horizontalAdvance("Printable format...") + 24)
         formats_btn.clicked.connect(self._edit_file_types)
         queue_header.addWidget(formats_btn)
-        queue_header.addSpacing(18)  # apart from Sorting
+        queue_header.addSpacing(18)
         self._sort_label = QLabel("Sorting")
         queue_header.addWidget(self._sort_label)
         queue_header.addWidget(self.sort_combo)
@@ -351,8 +363,8 @@ class MainWindow(QMainWindow):
         left.addWidget(self.remove_zone)
         left.addLayout(file_buttons)
 
-        # Right: The settings for the whole queue, and printing.
         self.settings_widget = SettingsWidget(printers, self)
+        self.settings_widget.preview_pdf = self._marks_preview_pdf
         refresh_btn = QPushButton("Refresh printers")
         refresh_btn.clicked.connect(self._refresh_printers)
         add_network_printer_btn = QPushButton("Include network printer by IP...")
@@ -392,7 +404,6 @@ class MainWindow(QMainWindow):
 
         root = QWidget()
         root_layout = QHBoxLayout(root)
-        # No toolbar now: The window starts just under the menu bar.
         root_layout.setContentsMargins(9, 2, 9, 9)
         left_widget = QWidget()
         left_widget.setLayout(left)
@@ -408,12 +419,9 @@ class MainWindow(QMainWindow):
         self._sync_enabled()
 
         if default:
-            self.log.appendPlainText(f"Default printer detected: {default}")
+            self.log.appendPlainText(tid("log_default_printer", name=default))
         if not printers:
-            self.log.appendPlainText(
-                "No printers detected yet. Click 'Refresh printers' after connecting one, "
-                "or check the OS print setup."
-            )
+            self.log.appendPlainText(tid("log_no_printers"))
 
         if settings.load_auto_scan_pwd():
             self._auto_scan_pwd()
@@ -449,7 +457,7 @@ class MainWindow(QMainWindow):
         queue_menu.addAction("Clear all", self._clear_all)
 
         view_menu = menu_bar.addMenu("&View")
-        view_menu.addAction("Log", self._show_log)
+        view_menu.addAction("Log...", self._show_log)
         view_menu.addAction("Refresh printers", self._refresh_printers)
         view_menu.addAction("Include network printer by IP...", self._add_network_printer)
         view_menu.addSeparator()
@@ -459,16 +467,18 @@ class MainWindow(QMainWindow):
         self.auto_preview_action.triggered.connect(self._on_toggle_auto_preview)
         view_menu.addSeparator()
         view_menu.addAction("Printable format...", self._edit_file_types)
+        view_menu.addSeparator()
+        self._language_menu = view_menu.addMenu("Language")
+        self._fill_languages()
 
         advanced_menu = menu_bar.addMenu("&Advanced")
-        # Presets are kept in printtool's own settings, not in a file of their own.
         save_preset = advanced_menu.addAction("Save settings as preset...", self._save_preset)
         save_preset.setToolTip("The settings now shown, kept under a name to apply again later")
         self._presets_menu = advanced_menu.addMenu("Presets")
         self._fill_presets()
-        self._two_sided_action = advanced_menu.addAction("Two-sided on a one-sided printer...", self._print_two_sided_by_hand)
+        self._two_sided_action = advanced_menu.addAction("Two-sided on a one-sided printer", self._print_two_sided_by_hand)
         self._two_sided_action.setToolTip("Odd pages first; then the stack is turned over and put back, and the even pages print on the backs")
-        self._two_sided_action.setEnabled(False)  # until the queue holds something
+        self._two_sided_action.setEnabled(False)
         advanced_menu.setToolTipsVisible(True)
         advanced_menu.addSeparator()
 
@@ -512,12 +522,11 @@ class MainWindow(QMainWindow):
             "copy of each queued file at a time until each has had all its copies."
         )
         self.interleave_copies_action.triggered.connect(settings.save_interleave_copies)
-        # The Order choice beside Copy does this now (Copy by copy).
         self.interleave_copies_action.setVisible(False)
 
         page_extras_menu = advanced_menu.addMenu("Extra page")
-        page_extras_menu.addAction("Print blank page...", self._print_blank_page)
-        page_extras_menu.addAction("Print test page...", self._print_test_page)
+        page_extras_menu.addAction("Print blank page", self._print_blank_page)
+        page_extras_menu.addAction("Print test page", self._print_test_page)
         page_extras_menu.addSeparator()
         blank_spacer_menu = page_extras_menu.addMenu("Blank page around each file")
         self._blank_spacer_group = QActionGroup(self)
@@ -539,15 +548,55 @@ class MainWindow(QMainWindow):
 
 
         help_menu = menu_bar.addMenu("&Help")
-        help_menu.addAction("Guide", self._show_tip)
-        help_menu.addAction("Keyboard shortcut", self._show_shortcuts)
+        help_menu.addAction("Guide...", self._show_tip)
+        help_menu.addAction("Keyboard shortcut...", self._show_shortcuts)
+
+    def _fill_languages(self) -> None:
+        """View > Language: English (US) and every language file shipped or in the settings folder's lang folder, the one in use ticked; then "Write translation to file"."""
+        menu = self._language_menu
+        menu.clear()
+        group = QActionGroup(menu)
+        group.setExclusive(True)
+        chosen = i18n.current()
+        for code, (name, _file) in i18n.languages(settings.settings_dir()).items():
+            act = menu.addAction(name, lambda c=code: self._set_language(c))
+            act.setCheckable(True)
+            act.setChecked(code == chosen)
+            act.setProperty("no_tr", True)  # a language's own name is never swapped
+            group.addAction(act)
+        menu.addSeparator()
+        menu.addAction(t("Write translation to file"), self._write_translation)
+
+    def _fit_sort_combo(self) -> None:
+        """Wide enough for the longest choice in the language shown (Bengali words are longer than the English ones the first width came from)."""
+        combo = self.sort_combo
+        fm = combo.fontMetrics()
+        words = max(fm.horizontalAdvance(t(combo.itemText(i))) for i in range(combo.count()))
+        combo.setFixedWidth(max(combo.sizeHint().width(), words + 40))
+
+    def _set_language(self, code: str) -> None:
+        settings.save_defaults({"language": code})
+        app = QApplication.instance()
+        i18n.install(app, code, settings.settings_dir())
+        app.setFont(i18n.apply_font(self._base_font))
+        i18n.retranslate_all(app)
+        self._fit_sort_combo()
+        self._fill_languages()
+        self._fill_presets()
+        self.remove_zone.retranslate()
+        self._update_queue_stats()
+
+    def _write_translation(self) -> None:
+        """Every word seen so far, in a file of its own to fill in (kept in the lang folder; it then shows in View > Language)."""
+        path = i18n.write_template(i18n.user_dir(settings.settings_dir()) / "my-language.yaml", "my-language", "My language")
+        self.log.appendPlainText(tid("log_translation_written", path=path))
+        self._fill_languages()
 
     def _on_toggle_auto_preview(self, checked: bool) -> None:
         settings.save_auto_preview(checked)
 
     def _init_toolbar(self) -> None:
         style = self.style()
-        # Not shown: The buttons under the queue do the same. The actions are kept for the menus and for enabling with the selection.
         toolbar = QToolBar("Main")
         self._actions_holder = toolbar
 
@@ -578,7 +627,7 @@ class MainWindow(QMainWindow):
 
         FileTypesDialog(self).exec()
 
-    HELP_HTML = """
+    HELP_STYLE = """
 <style>
   h3 { color: #2f5fb3; margin: 14px 0 4px; }
   ul { margin: 0 0 0 -18px; }
@@ -587,46 +636,6 @@ class MainWindow(QMainWindow):
   .k { font-family: Consolas, monospace; color: #333; }
   .dim { color: #666; }
 </style>
-<h3 id="queue">Queue</h3>
-<ul>
-  <li>Drag files in from a file manager, or use Include files, Include folder or Include URL.</li>
-  <li>Drag a queued file onto the pink Remove strip, or out of the window, to take it out.</li>
-  <li>Double click a file to give it settings of its own; right-click for more.</li>
-  <li>Sorting orders the queue by time included, name, size, pages, date or type.</li>
-</ul>
-<h3 id="order">Order of copies</h3>
-<p class="dim">Beside Copy, for the whole queue (files A and B, two copies each):</p>
-<table>
-  <tr><td><b>File by file</b></td><td class="k">A A B B</td><td>each file with all its copies, then the next</td></tr>
-  <tr><td><b>Copy by copy</b></td><td class="k">A B A B</td><td>one copy of each file, then the next round</td></tr>
-  <tr><td><b>Page by page</b></td><td class="k">A1 B1 A2 B2</td><td>page 1 of every file, then page 2</td></tr>
-</table>
-<ul>
-  <li>Collate keeps a file's pages in sets (1 2 3, 1 2 3) rather than 1 1, 2 2, 3 3.</li>
-  <li>Copies go up to 100.</li>
-</ul>
-<h3 id="sheet">Pages per sheet</h3>
-<ul>
-  <li>Choose a number, then a layout; each layout is drawn with its pages in reading order.</li>
-  <li>Grid lines (between rows or columns, or a frame) are in Advanced options.</li>
-</ul>
-<h3 id="advanced">Advanced options</h3>
-<ul>
-  <li>Copy to a temporary file first (for a pen drive that may be pulled out), or delete the original after printing.</li>
-  <li>Mirror, and on each page the date and time, page numbers or a signature.</li>
-  <li>Start each file on the back of the sheet before it; eject the drive after printing.</li>
-</ul>
-<h3 id="keys">Keyboard shortcut</h3>
-<table>
-  <tr><td class="k">Ctrl+O</td><td>Include files</td></tr>
-  <tr><td class="k">Ctrl+Shift+O</td><td>Include folder</td></tr>
-  <tr><td class="k">Ctrl+U</td><td>Include URL</td></tr>
-  <tr><td class="k">Ctrl+Shift+C</td><td>Scan current folder</td></tr>
-  <tr><td class="k">Delete, Ctrl+X</td><td>Remove selected</td></tr>
-  <tr><td class="k">Ctrl+D, Ctrl+C</td><td>Duplicate selected</td></tr>
-  <tr><td class="k">Ctrl+P</td><td>Print all</td></tr>
-  <tr><td class="k">Ctrl+Up, Ctrl+Down</td><td>Move selected up or down</td></tr>
-</table>
 """
 
     def _show_help(self, section: str = "queue") -> None:
@@ -634,14 +643,12 @@ class MainWindow(QMainWindow):
         from PySide6.QtWidgets import QDialogButtonBox, QTextBrowser
 
         dlg = QDialog(self)
-        style_end = self.HELP_HTML.index("</style>") + len("</style>")
-        keys_at = self.HELP_HTML.index('<h3 id="keys"')
         keys = section == "keys"
-        dlg.setWindowTitle("Keyboard shortcut" if keys else "Guide")
+        dlg.setWindowTitle(t("Keyboard shortcut") if keys else t("Guide"))
         dlg.resize(*((420, 330) if keys else (620, 560)))
         view = QTextBrowser()
         view.setOpenExternalLinks(True)
-        view.setHtml(self.HELP_HTML[:style_end] + (self.HELP_HTML[keys_at:] if keys else self.HELP_HTML[style_end:keys_at]))
+        view.setHtml(self.HELP_STYLE + tid("help_keys_html" if keys else "help_guide_html"))
         view.scrollToAnchor(section)
         close = QDialogButtonBox(QDialogButtonBox.Close)
         close.rejected.connect(dlg.accept)
@@ -662,15 +669,29 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+U"), self, activated=self._ask_url)
         QShortcut(QKeySequence("Ctrl+Shift+O"), self, activated=self._add_folder)
         QShortcut(QKeySequence("Ctrl+Shift+C"), self, activated=self._scan_cwd)
-        QShortcut(QKeySequence("Delete"), self, activated=self._remove_selected)
+        # Delete, Ctrl+C and Ctrl+X belong to a text field while one has the focus (they must not remove or duplicate queued files).
+        QShortcut(QKeySequence("Delete"), self, activated=self._unless_typing(self._remove_selected))
         QShortcut(QKeySequence("Ctrl+P"), self, activated=self._print_all)
         QShortcut(QKeySequence("Ctrl+Up"), self, activated=lambda: self._move_selected(-1))
         QShortcut(QKeySequence("Ctrl+Down"), self, activated=lambda: self._move_selected(1))
         QShortcut(QKeySequence("Ctrl+D"), self, activated=self._duplicate_selected)
-        QShortcut(QKeySequence("Ctrl+C"), self, activated=self._duplicate_selected)
-        QShortcut(QKeySequence("Ctrl+X"), self, activated=self._remove_selected)
+        QShortcut(QKeySequence("Ctrl+C"), self, activated=self._unless_typing(self._duplicate_selected))
+        QShortcut(QKeySequence("Ctrl+X"), self, activated=self._unless_typing(self._remove_selected))
 
-    # Queue items
+    @staticmethod
+    def _unless_typing(action):
+        from PySide6.QtWidgets import QAbstractSpinBox, QTextEdit
+
+        def run() -> None:
+            focus = QApplication.focusWidget()
+            if isinstance(focus, (QLineEdit, QPlainTextEdit, QTextEdit, QAbstractSpinBox)):
+                return
+            if isinstance(focus, QComboBox) and focus.isEditable():
+                return
+            action()
+
+        return run
+
 
     def _make_item(self, job: PrintJob) -> QListWidgetItem:
         item = QListWidgetItem(str(job.path))
@@ -680,7 +701,7 @@ class MainWindow(QMainWindow):
         item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
         item.setCheckState(Qt.Checked)
         pages_count = self._job_pages(job)
-        item.setToolTip(f"{pages_count} {_n(pages_count, 'page')}" if pages_count is not None else "Counting pages")
+        item.setToolTip(_n(pages_count, "page") if pages_count is not None else tid("counting_pages"))
         return item
 
     def _refresh_item_text(self, job_id: str) -> None:
@@ -694,11 +715,10 @@ class MainWindow(QMainWindow):
                 item.setToolTip(job.message if job.status == JobStatus.FAILED else "")
                 return
 
-    # Files
 
     def _log_timestamped(self, label: str, message: str) -> None:
         stamp = datetime.now().strftime("%H:%M:%S")
-        self.log.appendPlainText(f"[{label} {stamp}] {message}")
+        self.log.appendPlainText(f"[{t(label)} {stamp}] {message}")
 
     @staticmethod
     def _count_job(job: PrintJob) -> int | None:
@@ -723,6 +743,11 @@ class MainWindow(QMainWindow):
             self._counter.submit(self._count_and_tell, job)
         return None
 
+    def _warm_up(self) -> None:
+        import threading
+
+        threading.Thread(target=pages._pypdf, name="pypdf-load", daemon=True).start()
+
     def _count_and_tell(self, job: PrintJob) -> None:
         count = self._count_job(job)
         try:
@@ -736,7 +761,7 @@ class MainWindow(QMainWindow):
         for row in range(self.file_list.count()):
             item = self.file_list.item(row)
             if item.data(JOB_ID_ROLE) == job_id:
-                item.setToolTip(f"{count} {_n(count, 'page')}" if count is not None else "Page count unknown")
+                item.setToolTip(_n(count, "page") if count is not None else tid("page_count_unknown"))
         # Many counts arrive together: the totals and order are redone once.
         self._count_timer.start()
 
@@ -747,7 +772,7 @@ class MainWindow(QMainWindow):
 
     def _show_log(self) -> None:
         dialog = QDialog(self)
-        dialog.setWindowTitle("Log")
+        dialog.setWindowTitle(t("Log"))
         dialog.resize(640, 380)
         view = QPlainTextEdit(self.log.toPlainText())
         view.setReadOnly(True)
@@ -812,7 +837,9 @@ class MainWindow(QMainWindow):
 
         total_pages = sum(p for p in (self._job_pages(j) for j in jobs) if p is not None)
         sheets = self._sheets(jobs)
-        text = f"{len(jobs)} {_n(len(jobs), 'file')}, {total_pages} {_n(total_pages, 'page')}, {sheets} {_n(sheets, 'sheet')}"
+        text = f"{_n(len(jobs), 'file')}, {_n(total_pages, 'page')}, {_n(sheets, 'sheet')}"
+        if self._counting:  # the totals are not final until every file is counted
+            text += "  ·  " + tid("counting_pages")
 
         if self._print_run_started is not None:
             done = [j for j in jobs if j.status in (JobStatus.DONE, JobStatus.FAILED, JobStatus.CANCELLED)]
@@ -820,15 +847,15 @@ class MainWindow(QMainWindow):
             elapsed = (datetime.now() - self._print_run_started).total_seconds()
             pct = 100 * len(done) / total if total else 0
             # The bar counts sheets: those of finished files out of all.
-            all_sheets = max(self._sheets(jobs), 1)
+            all_sheets = max(sheets, 1)
             self.progress_bar.setRange(0, all_sheets)
             self.progress_bar.setValue(min(self._sheets(done), all_sheets))
             self.progress_bar.show()
-            text = f"Printing: {len(done)}/{total} done ({pct:.0f}%)"
+            text = tid("stats_printing", done=i18n.digits(str(len(done))), total=i18n.digits(str(total)), pct=i18n.digits(f"{pct:.0f}"))
             if done and len(done) < total:
                 remaining = total - len(done)
                 eta_seconds = (elapsed / len(done)) * remaining
-                text += f", ~{int(eta_seconds)}s remaining"
+                text += tid("stats_eta", n=int(eta_seconds))
 
         self.queue_stats_label.setText(text)
 
@@ -836,7 +863,7 @@ class MainWindow(QMainWindow):
             paper_size = self.settings_widget.to_settings().paper_size
             area_cm2 = pages.paper_area_cm2(paper_size, total_pages)
             ink_ml, kwh = pages.rough_consumption(total_pages)
-            self.advanced_stats_label.setText(f"~{area_cm2 / 10_000:.2f} m² paper, ~{ink_ml:.1f} mL ink, ~{kwh:.2f} kWh")
+            self.advanced_stats_label.setText(tid("stats_resources", area=f"{area_cm2 / 10_000:.2f}", ink=f"{ink_ml:.1f}", kwh=f"{kwh:.2f}"))
         else:
             self.advanced_stats_label.setText("")
 
@@ -844,6 +871,7 @@ class MainWindow(QMainWindow):
         # The same file can be queued more than once (e.g. to print it with two different settings, or just twice), so jobs are keyed by a generated job_id rather than by path; nothing here deduplicates, but a repeat is called out in the log for visibility.
         global_settings = self.settings_widget.to_settings()
         extensions = settings.load_extensions(advanced=self.advanced_formats_action.isChecked())
+        queued = Counter(job.path for job in self.jobs.values())  # counted once, not per file added
         for path in paths:
             if archive.is_archive(path):
                 self._handle_archive(path, label)
@@ -855,21 +883,22 @@ class MainWindow(QMainWindow):
                 # A shortcut queues the file it points to (the queue shows that file).
                 target = discovery.shortcut_target(path)
                 if target is None:
-                    self._log_timestamped(label, f"{path.name} - rejected (a shortcut to nothing that exists)")
+                    self._log_timestamped(label, tid("log_rejected_shortcut", name=path.name))
                     continue
-                self._log_timestamped(label, f"{path.name} - the file it points to: {target}")
+                self._log_timestamped(label, tid("log_shortcut_target", name=path.name, target=target))
                 path = target
                 if target.is_dir():
                     self._scan_folder(target)
                     continue
             if not discovery.is_supported(path, extensions):
-                self._log_timestamped(label, f"{path.name} - rejected (not a printable file)")
+                self._log_timestamped(label, tid("log_rejected_type", name=path.name))
                 continue
-            already_queued = sum(1 for job in self.jobs.values() if job.path == path)
+            already_queued = queued[path]
+            queued[path] += 1
             job = PrintJob(path=path, settings=global_settings.clone())
             self.jobs[job.job_id] = job
             self.file_list.addItem(self._make_item(job))
-            suffix = f" (already queued {already_queued}x)" if already_queued else ""
+            suffix = tid("log_already_queued", n=already_queued) if already_queued else ""
             self._log_timestamped(label, f"{path.name}{suffix}")
         self._update_queue_stats()
 
@@ -879,10 +908,10 @@ class MainWindow(QMainWindow):
         try:
             tree = archive.build_tree(zip_path, extensions)
         except (OSError, zipfile.BadZipFile) as exc:
-            self._log_timestamped(label, f"{zip_path.name} - could not read zip: {exc}")
+            self._log_timestamped(label, tid("log_zip_unreadable", name=zip_path.name, error=exc))
             return
         if not tree.children:
-            self._log_timestamped(label, f"{zip_path.name} - no printable files found in zip")
+            self._log_timestamped(label, tid("log_zip_empty", name=zip_path.name))
             return
 
         zip_icon = _ICON_PROVIDER.icon(QFileInfo(str(zip_path)))
@@ -909,7 +938,7 @@ class MainWindow(QMainWindow):
         for item in group_rows:
             item.setData(ZIP_GROUP_HEADER_ROLE, zip_header)
 
-        self._log_timestamped(label, f"{zip_path} (zip, {leaf_count} {_n(leaf_count, 'file')})")
+        self._log_timestamped(label, tid("log_zip_row", path=zip_path, files=_n(leaf_count, "file")))
         self._update_queue_stats()
 
     @staticmethod
@@ -939,7 +968,7 @@ class MainWindow(QMainWindow):
         """Closing while printing: Ask; a yes stops the queue cleanly (the job on the printer finishes) before the window goes."""
         worker = getattr(self, "worker", None)
         if worker is not None and worker.isRunning():
-            answer = QMessageBox.question(self, "Printing", "Printing is in progress. Stop the queue and close?")
+            answer = QMessageBox.question(self, t("Printing"), tid("msg_stop_and_close"))
             if answer != QMessageBox.Yes:
                 event.ignore()
                 return
@@ -951,7 +980,7 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def _ask_url(self) -> None:
-        url, ok = QInputDialog.getText(self, "Include URL", "A link to a file (PDF, ...) or a web page:")
+        url, ok = QInputDialog.getText(self, t("Include URL"), tid("prompt_url"))
         if ok and url.strip():
             self._include_urls([url.strip()])
 
@@ -992,7 +1021,7 @@ class MainWindow(QMainWindow):
 
         for url, kind, items, error in results:
             if kind == "error":
-                self._log_timestamped("URL failed", f"{url}: {error}")
+                self._log_timestamped("URL failed", tid("log_url_failed", url=url, error=error))
             elif kind in ("file", "local"):
                 self._add_paths([Path(p) for p in items], label="URL included")
             elif items:
@@ -1002,13 +1031,13 @@ class MainWindow(QMainWindow):
             elif self.advanced_formats_action.isChecked():
                 self._add_paths([fetch.save_page(url)], label="Web page included")
             else:
-                self._log_timestamped("URL", f"{url}: no printable files linked (with advanced formats on, the page itself prints)")
+                self._log_timestamped("URL", tid("log_url_none", url=url))
 
     def _choose_links(self, url: str, links: list[str]) -> tuple[list[str], bool]:
         from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
         dlg = QDialog(self)
-        dlg.setWindowTitle("Printable files on the page")
+        dlg.setWindowTitle(t("Printable files on the page"))
         lst = QListWidget()
         for link in links:
             it = QListWidgetItem(link)
@@ -1026,11 +1055,11 @@ class MainWindow(QMainWindow):
         return [lst.item(i).text() for i in range(lst.count()) if lst.item(i).checkState() == Qt.Checked], ok
 
     def _add_files(self) -> None:
-        files, _ = QFileDialog.getOpenFileNames(self, "Include files", "", "PDF files (*.pdf)")
+        files, _ = QFileDialog.getOpenFileNames(self, t("Include files"), "", t("PDF files") + " (*.pdf)")
         self._add_paths([Path(f) for f in files])
 
     def _add_folder(self) -> None:
-        folder = QFileDialog.getExistingDirectory(self, "Include folder")
+        folder = QFileDialog.getExistingDirectory(self, t("Include folder"))
         if folder:
             self._scan_folder(Path(folder))
 
@@ -1043,7 +1072,7 @@ class MainWindow(QMainWindow):
             return
         files = dialog.selected_files()
         if not files:
-            self._log_timestamped("Folder scanned", f"{folder} - no printable files found")
+            self._log_timestamped("Folder scanned", tid("log_folder_empty", path=folder))
             return
         self._add_folder_group(folder, files, label="Folder scanned")
 
@@ -1078,7 +1107,7 @@ class MainWindow(QMainWindow):
             rows.append(item)
         for item in rows:
             item.setData(ZIP_GROUP_HEADER_ROLE, header)
-        self._log_timestamped(label, f"{folder} (folder, {len(files)} {_n(len(files), 'file')})")
+        self._log_timestamped(label, tid("log_folder_row", path=folder, files=_n(len(files), "file")))
         self._update_queue_stats()
 
     def _sort_queue(self) -> None:
@@ -1242,7 +1271,7 @@ class MainWindow(QMainWindow):
         first_job = self.jobs.get(items[0].data(JOB_ID_ROLE))
         if first_job is None:
             return
-        title = "Settings for selected file" if len(items) == 1 else f"Settings for {len(items)} selected files"
+        title = t("Settings for selected file") if len(items) == 1 else tid("title_settings_n", n=len(items))
         dialog = FileSettingsDialog(title, first_job.settings, self._printers, self)
         if dialog.exec() == QDialog.Accepted:
             new_settings = dialog.result_settings()
@@ -1250,14 +1279,14 @@ class MainWindow(QMainWindow):
                 job = self.jobs.get(item.data(JOB_ID_ROLE))
                 if job is not None:
                     job.settings = new_settings.clone()
-            self.log.appendPlainText(f"Updated settings for {len(items)} {_n(len(items), 'file')}.")
+            self.log.appendPlainText(tid("log_settings_updated", n=len(items)))
             self._refresh_check_marks()
 
     def _apply_global_to_all(self) -> None:
         settings = self.settings_widget.to_settings()
         for job in self.jobs.values():
             job.settings = settings.clone()
-        self.log.appendPlainText(f"Applied current settings to {len(self.jobs)} queued {_n(len(self.jobs), 'file')}.")
+        self.log.appendPlainText(tid("log_settings_applied", n=len(self.jobs)))
         self._refresh_check_marks()
 
     def _refresh_printers(self) -> None:
@@ -1265,7 +1294,16 @@ class MainWindow(QMainWindow):
         default = backend.default_printer()
         self._printers = printers
         self.settings_widget.refresh_printers(printers, default)
-        self.log.appendPlainText(f"Found {len(printers)} printer(s).")
+        self.log.appendPlainText(tid("log_printers_found", n=len(printers)))
+
+    def _marks_preview_pdf(self) -> str | None:
+        """The PDF the signature and watermark windows show their marks on: the chosen file in the queue, else the first one (a blank page when it is not a PDF or still inside a zip)."""
+        items = self.file_list.selectedItems() or ([self.file_list.item(0)] if self.file_list.count() else [])
+        for item in items:
+            job = self.jobs.get(item.data(JOB_ID_ROLE)) if item is not None else None
+            if job is not None and job.pending_extract is None and job.path.suffix.lower() == ".pdf":
+                return str(job.path)
+        return None
 
     def _preview_selected(self) -> None:
         for item in self.file_list.selectedItems():
@@ -1278,7 +1316,7 @@ class MainWindow(QMainWindow):
                 try:
                     path = archive.extract_leaf(zip_path, chain)
                 except (KeyError, ValueError, OSError) as exc:
-                    self.log.appendPlainText(f"Could not open {job.path.name} from zip for preview: {exc}")
+                    self.log.appendPlainText(tid("log_preview_failed", name=job.path.name, error=exc))
                     continue
             preview.open_in_default_viewer(path)
 
@@ -1353,14 +1391,14 @@ class MainWindow(QMainWindow):
             return
         name, ip, protocol, port = dialog.values()
         if not name or not ip:
-            QMessageBox.warning(self, "Missing info", "Both a name and an IP address are required.")
+            QMessageBox.warning(self, t("Missing info"), tid("msg_name_and_ip"))
             return
         success, message = network_printer.add_network_printer(name, ip, protocol, port)
         self.log.appendPlainText(message)
         if success:
             self._refresh_printers()
         else:
-            QMessageBox.warning(self, "Could not add printer", message)
+            QMessageBox.warning(self, t("Could not add printer"), message)
 
     def _print_blank_page(self) -> None:
         paper_size = self.settings_widget.to_settings().paper_size
@@ -1372,7 +1410,6 @@ class MainWindow(QMainWindow):
         path = pages.build_test_pdf(paper_size)
         self._add_paths([path], label="Test page")
 
-    # Context menu
 
     def _show_queue_context_menu(self, pos) -> None:
         if not self.file_list.selectedItems():
@@ -1428,7 +1465,6 @@ class MainWindow(QMainWindow):
         elif action == cancel_action:
             self._cancel_queue()
 
-    # Printing
 
     @staticmethod
     def _interleave_copies(jobs: list[PrintJob]) -> list[PrintJob]:
@@ -1449,7 +1485,7 @@ class MainWindow(QMainWindow):
         path = join([j.path for j in pdfs])
         if path is None:
             return jobs
-        self.log.appendPlainText(f"Printing {len(pdfs)} files as one ({what}).")
+        self.log.appendPlainText(tid("log_joined", files=_n(len(pdfs), "file"), what=t(what)))
         merged = PrintJob(path=path, settings=pdfs[0].settings.clone(buffer_copy=False, delete_after_print=False))
         return [merged] + [j for j in jobs if j not in pdfs]
 
@@ -1472,9 +1508,9 @@ class MainWindow(QMainWindow):
             if choice.any():
                 fixed = page_check.apply(job.path, choice, paper)
                 self.log.appendPlainText(f"{job.path.name}: " + "; ".join(x for x in (
-                    f"skipped page {page_check.pages_text(sorted(choice.skip))}" if choice.skip else "",
-                    f"filtered page {page_check.pages_text(sorted(choice.clean))}" if choice.clean else "",
-                    f"zoomed page {page_check.pages_text(sorted(choice.zoom))}" if choice.zoom else "") if x))
+                    tid("log_skipped", pages=page_check.pages_text(sorted(choice.skip))) if choice.skip else "",
+                    tid("log_filtered", pages=page_check.pages_text(sorted(choice.clean))) if choice.clean else "",
+                    tid("log_zoomed", pages=page_check.pages_text(sorted(choice.zoom))) if choice.zoom else "") if x))
                 job = dataclasses.replace(job, path=fixed)
             out.append(job)
         return out
@@ -1500,7 +1536,7 @@ class MainWindow(QMainWindow):
 
     def _print_all(self) -> None:
         if not self.jobs:
-            QMessageBox.information(self, "Nothing to print", "The queue is empty.")
+            QMessageBox.information(self, t("Nothing to print"), tid("msg_queue_empty"))
             return
 
         ordered_jobs = []
@@ -1526,14 +1562,14 @@ class MainWindow(QMainWindow):
 
         jobs = self._checked_jobs()
         if not jobs:
-            QMessageBox.information(self, "Nothing to print", "The queue is empty.")
+            QMessageBox.information(self, t("Nothing to print"), tid("msg_queue_empty"))
             return
         odd = [dataclasses.replace(j, settings=dataclasses.replace(j.settings, which_pages="odd", duplex=Duplex.NONE)) for j in jobs]
         even = [dataclasses.replace(j, settings=dataclasses.replace(j.settings, which_pages="even", reverse=True, duplex=Duplex.NONE)) for j in jobs]
 
         def second_pass():
             self.worker.finished_all.disconnect(second_pass)
-            if QMessageBox.question(self, "Two-sided on a one-sided printer", "The odd pages are printed. Turn the stack over, put it back in the tray, then go on.",
+            if QMessageBox.question(self, t("Two-sided on a one-sided printer"), tid("msg_turn_stack"),
                                     QMessageBox.Ok | QMessageBox.Cancel) == QMessageBox.Ok:
                 self._start_worker(even)
 
@@ -1549,7 +1585,7 @@ class MainWindow(QMainWindow):
         import dataclasses
         import enum
 
-        name, ok = QInputDialog.getText(self, "Preset", "Name for these settings:")
+        name, ok = QInputDialog.getText(self, t("Preset"), t("Name for these settings:"))
         if not ok or not name.strip():
             return
         data = {k: (v.value if isinstance(v, enum.Enum) else (list(v) if isinstance(v, tuple) else v))
@@ -1573,7 +1609,7 @@ class MainWindow(QMainWindow):
         data["pages_lines"] = tuple(data.get("pages_lines") or ())
         known = {f.name for f in __import__("dataclasses").fields(PrintSettings)}
         self.settings_widget.load_settings(PrintSettings(**{k: v for k, v in data.items() if k in known}))
-        self.log.appendPlainText(f"Preset {name} applied.")
+        self.log.appendPlainText(tid("log_preset_applied", name=name))
 
     def _delete_preset(self, name: str) -> None:
         presets = self._presets()
@@ -1585,7 +1621,7 @@ class MainWindow(QMainWindow):
         m = self._presets_menu
         m.clear()
         presets = self._presets()
-        m.setEnabled(bool(presets))  # nothing to choose until a preset is saved
+        m.setEnabled(bool(presets))
         if presets:
             for name in sorted(presets):
                 m.addAction(name, lambda n=name: self._apply_preset(n))
@@ -1604,7 +1640,7 @@ class MainWindow(QMainWindow):
         if not jobs:
             return
         if self.worker is not None and self.worker.isRunning():
-            QMessageBox.information(self, "Already printing", "A queue is already running; pause or cancel it first.")
+            QMessageBox.information(self, t("Already printing"), tid("msg_already_running"))
             return
 
         for job in jobs:
@@ -1631,9 +1667,9 @@ class MainWindow(QMainWindow):
 
         self.print_btn.setEnabled(False)
         self.pause_btn.setEnabled(True)
-        self.pause_btn.setText("Pause")
+        self.pause_btn.setText(t("Pause"))
         self.cancel_btn.setEnabled(True)
-        self.log.appendPlainText(f"Printing {len(jobs)} {_n(len(jobs), 'file')}...")
+        self.log.appendPlainText(tid("log_printing", n=len(jobs)))
         self._print_run_started = datetime.now()
         self._update_queue_stats()
 
@@ -1653,17 +1689,17 @@ class MainWindow(QMainWindow):
             return
         if self._is_paused():
             self.worker.resume()
-            self.pause_btn.setText("Pause")
-            self.log.appendPlainText("Queue resumed.")
+            self.pause_btn.setText(t("Pause"))
+            self.log.appendPlainText(tid("log_resumed"))
         else:
             self.worker.pause()
-            self.pause_btn.setText("Resume")
-            self.log.appendPlainText("Queue paused after the current file.")
+            self.pause_btn.setText(t("Resume"))
+            self.log.appendPlainText(tid("log_paused"))
 
     def _cancel_queue(self) -> None:
         if self.worker is not None and self.worker.isRunning():
             self.worker.cancel()
-            self.log.appendPlainText("Cancelling remaining queued files...")
+            self.log.appendPlainText(tid("log_cancelling"))
 
     def _on_job_status(self, job_id: str, status_value: str, message: str) -> None:
         job = self.jobs.get(job_id)
@@ -1672,7 +1708,7 @@ class MainWindow(QMainWindow):
             job.message = message
         self._refresh_item_text(job_id)
         if job is not None and status_value == JobStatus.PRINTING.value:
-            self.progress_bar.setFormat("%v/%m sheets")
+            self.progress_bar.setFormat(tid("progress_format"))
             fm = self.now_printing.fontMetrics()
             self.now_printing.setText(fm.elidedText(job.path.name, Qt.ElideMiddle, max(80, self.now_printing.width())))
             self.now_printing.setToolTip(job.path.name)
@@ -1684,15 +1720,15 @@ class MainWindow(QMainWindow):
             self._file_timer.stop()
             self._fill_name(1.0 if status_value == JobStatus.DONE.value else 0.0)
             self.log.appendPlainText(
-                f"[{status_value.upper()}] {job.path}{(' - ' + message) if message else ''}"
+                f"[{tid('status_' + status_value)}] {job.path}{(' - ' + message) if message else ''}"
             )
         self._update_queue_stats()
 
     def _on_all_done(self) -> None:
-        self.log.appendPlainText("Done.")
+        self.log.appendPlainText(tid("log_done"))
         for drive in getattr(self, "_eject_after", []):
             ok = device.eject(drive)
-            self.log.appendPlainText(f"{'Removed' if ok else 'Could not remove'} {drive}")
+            self.log.appendPlainText(tid("log_removed" if ok else "log_not_removed", drive=drive))
         self._eject_after = []
         self.progress_bar.hide()
         self.print_btn.setEnabled(True)
@@ -1701,11 +1737,10 @@ class MainWindow(QMainWindow):
         self._print_run_started = None
         self._update_queue_stats()
 
-    # Scheduling
 
     def _schedule_queue(self) -> None:
         if not self.jobs:
-            QMessageBox.information(self, "Nothing to schedule", "The queue is empty.")
+            QMessageBox.information(self, t("Nothing to schedule"), tid("msg_queue_empty"))
             return
         dialog = ScheduleDialog(self)
         if dialog.exec() != QDialog.Accepted:
@@ -1721,14 +1756,14 @@ class MainWindow(QMainWindow):
                 try:
                     path = archive.extract_leaf(zip_path, chain)
                 except (KeyError, ValueError, OSError) as exc:
-                    self.log.appendPlainText(f"Could not extract {job.path.name} from zip to schedule it: {exc}")
+                    self.log.appendPlainText(tid("log_extract_for_schedule", name=job.path.name, error=exc))
                     continue
             args = settings_to_args(path, job.settings)
             success, message = schedule_core.schedule_print(at, args)
             self.log.appendPlainText(message)
             if success:
                 succeeded += 1
-        self.log.appendPlainText(f"Scheduled {succeeded} of {len(self.jobs)} {_n(len(self.jobs), 'file')} for {at}.")
+        self.log.appendPlainText(tid("log_scheduled", done=succeeded, n=len(self.jobs), at=at))
 
 
 def main() -> None:
@@ -1743,6 +1778,10 @@ def main() -> None:
 
     ensure_settings_file()
     app = QApplication(sys.argv)
+    app.base_font = app.font()
+    code = settings.load_defaults().get("language") or i18n.BASE
+    i18n.install(app, code, settings.settings_dir())
+    app.setFont(i18n.apply_font(app.font()))
     # The .ico carries every size, so the taskbar and Alt+Tab get a sharp one.
     app.setWindowIcon(QIcon(asset_path("printer-icon.ico")))
     app.setStyleSheet(

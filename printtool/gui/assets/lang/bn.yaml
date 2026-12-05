@@ -1,0 +1,288 @@
+name: বাংলা
+strings:
+  a4_letter_blank_default: A4, Letter; ফাঁকা = পূর্বনির্ধারিত
+  add: যোগ
+  advanced: উন্নত
+  advanced_options: উন্নত বিকল্প
+  advanced_options_2: উন্নত বিকল্প...
+  after_each_file: প্রতি ফাইলের পরে
+  all_pages: সব পাতা
+  already_printing: মুদ্রণ আগেই চলছে
+  also_offer_the_advanced_formats_e_g_txt_log_html: ফোল্ডার বা জিপ অনুসন্ধানে উন্নত ধরনগুলিও (যেমন txt, log, html) দেওয়া হয়।
+  apply_to_all_queued_files: সারির সব ফাইলে প্রয়োগ
+  ask: জিজ্ঞাসা
+  auto_preview_before_printing: মুদ্রণের আগে স্বয়ংক্রিয় প্রাকদর্শন
+  automatic: স্বয়ংক্রিয়
+  before_and_after_each_file: প্রতি ফাইলের আগে ও পরে
+  before_each_file: প্রতি ফাইলের আগে
+  between_columns: স্তম্ভের মাঝে
+  between_rows: সারির মাঝে
+  blank_or_nearly_blank_page_a_page_number_alone: ফাঁকা বা প্রায় ফাঁকা পাতা (শুধু পাতার সংখ্যা)
+  blank_page: ফাঁকা পাতা
+  blank_page_around_each_file: প্রতি ফাইলের চারপাশে ফাঁকা পাতা
+  booklet_print_both_sides_fold_in_the_middle: পুস্তিকা (দুই পিঠে মুদ্রণ, মাঝখানে ভাঁজ)
+  both_long_edge: উভয় (দীর্ঘ প্রান্ত)
+  both_short_edge: উভয় (হ্রস্ব প্রান্ত)
+  cancel: বাতিল
+  cancel_queue: সারি বাতিল
+  check_pages_before_printing_blank_noisy_scan_sma: মুদ্রণের আগে পাতা পরীক্ষা (ফাঁকা, কোলাহলযুক্ত স্ক্যান, ক্ষুদ্র বিষয়বস্তু)
+  clear_all: সব মুছে দেওয়া
+  clear_log: দিনলিপি মুছে দেওয়া
+  close: বন্ধ
+  collate: ক্রমানুসারে সাজানো
+  color: রঙিন
+  color_negative: রঙিন নেগেটিভ
+  content_in_a_small_part_of_the_page: পাতার ছোট অংশে বিষয়বস্তু
+  copy: প্রতিলিপি
+  copy_by_copy: প্রতিলিপি ধরে ধরে
+  copy_to_temporary_file_before_printing: মুদ্রণের আগে অস্থায়ী ফাইলে প্রতিলিপি
+  could_not_add_printer: মুদ্রক যোগ করা গেল না
+  counting_pages: পাতা গণনা চলছে
+  current_folder: বর্তমান ফোল্ডার
+  date_and_time: তারিখ ও সময়
+  default: পূর্বনির্ধারিত
+  default_settings: পূর্বনির্ধারিত বিন্যাস
+  delete_original_file_after_printing: মুদ্রণের পর মূল ফাইল মোছা
+  deletes_the_original_file_on_disk_once_it_prints: সফল মুদ্রণের পর ডিস্কের মূল ফাইল মুছে দেওয়া হয়। জিপের ভিতরের ফাইল মুদ্রিত হলে সেটি অক্ষত থাকে; শুধু নিষ্কাশিত অস্থায়ী প্রতিলিপি প্রভাবিত হয়।
+  detail: বিবরণ
+  drag_a_queued_file_here_or_out_of_the_window_to_: সারির কোনো ফাইল এখানে, বা উইন্ডোর বাইরে টেনে আনলে সরে যায়
+  duplicate: প্রতিলিপি
+  duplicate_selected: নির্বাচিতের প্রতিলিপি
+  e_g_192_168_1_50: যেমন 192.168.1.50
+  e_g_1_3_5_blank_all_pages: যেমন ১-৩,৫ (ফাঁকা = সব পাতা)
+  each_file_whole_with_all_its_copies_then_the_nex: প্রতিটি ফাইল তার সব প্রতিলিপিসহ পূর্ণ, তারপর পরেরটি
+  eject_drive_after_printing_e_g_pen_drive: মুদ্রণের পর ড্রাইভ বহিষ্কার (যেমন পেন ড্রাইভ)
+  even_pages_only: শুধু জোড় পাতা
+  every_currently_queued_file_is_scheduled_with_it: সারির প্রতিটি ফাইলের সময় নিজ নিজ বিন্যাসসহ নির্ধারিত হয়।
+  exit: প্রস্থান
+  extension_e_g_svg: প্রত্যয়, যেমন svg
+  extra_page: অতিরিক্ত পাতা
+  extract_failed: 'জিপ থেকে নিষ্কাশন করা গেল না: {error}'
+  file: ফাইল
+  file_added: ফাইল যুক্ত
+  file_and_queue: ফাইল ও সারি
+  file_by_file: ফাইল ধরে ধরে
+  file_dragged: ফাইল টেনে আনা
+  file_size_larger_smaller: ফাইলের আকার (বড় থেকে ছোট)
+  file_size_smaller_larger: ফাইলের আকার (ছোট থেকে বড়)
+  file_type_a_z: ফাইলের ধরন (ক থেকে হ)
+  file_type_z_a: ফাইলের ধরন (হ থেকে ক)
+  files_sharing_sheets: পত্র ভাগ করা ফাইল
+  filter: ছাঁকা
+  filter_the_noise_text_and_pictures_kept: কোলাহল ছাঁকা (লেখা ও ছবি অক্ষত)
+  fit_to_page: পাতায় খাপ খাওয়ানো
+  folder_picker_title: '{name}-এর ফাইল'
+  folder_scanned: ফোল্ডার অনুসন্ধিত
+  formats_other_than_pdf_print_only_if_the_system_: PDF ছাড়া অন্য ধরন তখনই মুদ্রিত হয় যখন সিস্টেমের মুদ্রণ-ব্যবস্থা সেগুলি সমর্থন করে।
+  frame_each_page: প্রতি পাতায় ফ্রেম
+  grayscale: ধূসর
+  grayscale_negative: ধূসর নেগেটিভ
+  grid_lines: ছকের রেখা
+  grid_tip: '{cols} স্তম্ভ × {rows} সারি'
+  guide: নির্দেশিকা
+  guide_2: নির্দেশিকা...
+  help: সাহায্য
+  help_guide_html: "<h3 id=\"queue\">সারি</h3>\n<ul>\n  <li>ফাইল ম্যানেজার থেকে ফাইল টেনে আনুন, অথবা ফাইল অন্তর্ভুক্তি, ফোল্ডার অন্তর্ভুক্তি বা URL অন্তর্ভুক্তি ব্যবহার করুন।</li>\n  <li>সারির কোনো ফাইল গোলাপি সরানোর পট্টিতে, বা উইন্ডোর বাইরে টেনে নিলে সেটি সরে যায়।</li>\n  <li>নিজস্ব বিন্যাস দিতে ফাইলে ডাবল ক্লিক করুন; আরও বিকল্পের জন্য ডান-ক্লিক।</li>\n  <li>সাজানো সারিকে ক্রম দেয়: অন্তর্ভুক্তির সময়, নাম, আকার, পাতা, তারিখ বা ধরন অনুযায়ী।</li>\n</ul>\n<h3 id=\"order\">প্রতিলিপির ক্রম</h3>\n<p class=\"dim\">প্রতিলিপির পাশে, পুরো সারির জন্য (ক ও খ ফাইল, দুটি করে প্রতিলিপি):</p>\n<table>\n  <tr><td><b>ফাইল ধরে ধরে</b></td><td class=\"k\">A A B B</td><td>প্রতিটি ফাইল সব প্রতিলিপিসহ, তারপর পরেরটি</td></tr>\n  <tr><td><b>প্রতিলিপি ধরে ধরে</b></td><td class=\"k\">A B A B</td><td>প্রতিটি ফাইলের একটি প্রতিলিপি, তারপর পরের পালা</td></tr>\n  <tr><td><b>পাতা ধরে ধরে</b></td><td class=\"k\">A1 B1 A2 B2</td><td>প্রতিটি ফাইলের ১ম পাতা, তারপর ২য় পাতা</td></tr>\n</table>\n<ul>\n  <li>ক্রমানুসারে সাজানো\
+    \ ১ ১, ২ ২, ৩ ৩ না করে ফাইলের পাতা সেটে (১ ২ ৩, ১ ২ ৩) রাখে।</li>\n  <li>প্রতিলিপি ১০০ পর্যন্ত।</li>\n</ul>\n<h3 id=\"sheet\">প্রতি পত্রে পাতা</h3>\n<ul>\n  <li>একটি সংখ্যা বেছে নিন, তারপর একটি সজ্জা; প্রতিটি সজ্জা পড়ার ক্রমে সাজানো পাতাসহ আঁকা থাকে।</li>\n  <li>ছকের রেখা (সারি বা স্তম্ভের মাঝে, অথবা ফ্রেম) উন্নত বিকল্পে আছে।</li>\n</ul>\n<h3 id=\"advanced\">উন্নত বিকল্প</h3>\n<ul>\n  <li>আগে অস্থায়ী ফাইলে প্রতিলিপি (খুলে নিতে পারা পেন ড্রাইভের জন্য), অথবা মুদ্রণের পর মূল ফাইল মোছা।</li>\n  <li>আয়না, এবং প্রতি পাতায় তারিখ ও সময়, পাতার সংখ্যা বা স্বাক্ষর।</li>\n  <li>আগের পত্রের পিছনে প্রতি ফাইল শুরু; মুদ্রণের পর ড্রাইভ বহিষ্কার।</li>\n</ul>\n"
+  help_keys_html: "<h3 id=\"keys\">কিবোর্ড সংক্ষিপ্তাকার</h3>\n<table>\n  <tr><td class=\"k\">Ctrl+O</td><td>ফাইল অন্তর্ভুক্তি</td></tr>\n  <tr><td class=\"k\">Ctrl+Shift+O</td><td>ফোল্ডার অন্তর্ভুক্তি</td></tr>\n  <tr><td class=\"k\">Ctrl+U</td><td>URL অন্তর্ভুক্তি</td></tr>\n  <tr><td class=\"k\">Ctrl+Shift+C</td><td>বর্তমান ফোল্ডার অনুসন্ধান</td></tr>\n  <tr><td class=\"k\">Delete, Ctrl+X</td><td>নির্বাচিত সরানো</td></tr>\n  <tr><td class=\"k\">Ctrl+D, Ctrl+C</td><td>নির্বাচিতের প্রতিলিপি</td></tr>\n  <tr><td class=\"k\">Ctrl+P</td><td>সব মুদ্রণ</td></tr>\n  <tr><td class=\"k\">Ctrl+Up, Ctrl+Down</td><td>নির্বাচিত উপরে বা নিচে সরানো</td></tr>\n</table>\n"
+  high_contrast: উচ্চ বৈপরীত্য
+  images: ছবি
+  include_files: ফাইল অন্তর্ভুক্তি
+  include_files_2: ফাইল অন্তর্ভুক্তি...
+  include_folder: ফোল্ডার অন্তর্ভুক্তি
+  include_folder_2: ফোল্ডার অন্তর্ভুক্তি...
+  include_network_printer_by_ip: IP দিয়ে নেটওয়ার্ক মুদ্রক অন্তর্ভুক্তি
+  include_network_printer_by_ip_2: IP দিয়ে নেটওয়ার্ক মুদ্রক অন্তর্ভুক্তি...
+  include_url: URL অন্তর্ভুক্তি
+  include_url_2: URL অন্তর্ভুক্তি...
+  instead_of_printing_every_copy_of_file_a_then_ev: ক-ফাইলের সব প্রতিলিপি, তারপর খ-ফাইলের সব প্রতিলিপি না ছেপে, প্রতিবার সারির প্রতিটি ফাইলের একটি করে প্রতিলিপি পালাক্রমে ছাপা হয়, যতক্ষণ না প্রতিটির সব প্রতিলিপি হয়।
+  interleave_copies_across_the_queue_1_2_1_2: সারি জুড়ে প্রতিলিপি পালাক্রমে (১,২,১,২...)
+  ip_address: IP ঠিকানা
+  keyboard_shortcut: কিবোর্ড সংক্ষিপ্তাকার
+  keyboard_shortcut_2: কিবোর্ড সংক্ষিপ্তাকার...
+  landscape: আনুভূমিক
+  language: ভাষা
+  last_modified_newer_older: সর্বশেষ পরিবর্তন (নতুন থেকে পুরনো)
+  last_modified_older_newer: সর্বশেষ পরিবর্তন (পুরনো থেকে নতুন)
+  layout: সজ্জা
+  log: দিনলিপি
+  log_2: দিনলিপি...
+  log_already_queued: ' (আগেই {n} বার সারিতে আছে)'
+  log_cancelling: সারির বাকি ফাইল বাতিল করা হচ্ছে...
+  log_default_printer: 'পূর্বনির্ধারিত মুদ্রক পাওয়া গেছে: {name}'
+  log_done: সম্পন্ন।
+  log_extract_for_schedule: 'সময়নির্ধারণের জন্য জিপ থেকে {name} নিষ্কাশন করা গেল না: {error}'
+  log_filtered: পাতা {pages} ছাঁকা হয়েছে
+  log_folder_empty: '{path} - মুদ্রণযোগ্য ফাইল নেই'
+  log_folder_row: '{path} (ফোল্ডার, {files})'
+  log_joined: 'একসাথে মুদ্রণ ({what}): {files}।'
+  log_no_printers: এখনও কোনো মুদ্রক পাওয়া যায়নি। একটি সংযোগের পর 'মুদ্রক রিফ্রেশ' চাপুন, অথবা অপারেটিং সিস্টেমের মুদ্রণ-বিন্যাস দেখুন।
+  log_not_removed: '{drive} অপসারণ করা গেল না'
+  log_paused: বর্তমান ফাইলের পর সারি থামানো হয়েছে।
+  log_preset_applied: সংরক্ষিত বিন্যাস {name} প্রয়োগ হয়েছে।
+  log_preview_failed: 'প্রাকদর্শনের জন্য জিপ থেকে {name} খোলা গেল না: {error}'
+  log_printers_found: 'পাওয়া গেছে, মুদ্রক: {n}।'
+  log_printing: 'মুদ্রণ চলছে, ফাইল: {n}...'
+  log_rejected_shortcut: '{name} - বাদ (সংক্ষিপ্তাকারের লক্ষ্য নেই)'
+  log_rejected_type: '{name} - বাদ (মুদ্রণযোগ্য ফাইল নয়)'
+  log_removed: '{drive} অপসারিত'
+  log_resumed: সারি আবার চলছে।
+  log_scheduled: 'নির্ধারিত {at}-এ, ফাইল: {done}/{n}।'
+  log_settings_applied: 'সারিতে বর্তমান বিন্যাস প্রয়োগ হয়েছে, ফাইল: {n}।'
+  log_settings_updated: 'বিন্যাস হালনাগাদ হয়েছে, ফাইল: {n}।'
+  log_shortcut_target: '{name} - যে ফাইলের দিকে নির্দেশ করে: {target}'
+  log_skipped: পাতা {pages} এড়ানো হয়েছে
+  log_translation_written: 'অনুবাদ লেখা হয়েছে: {path}'
+  log_url_failed: '{url}: {error}'
+  log_url_none: '{url}: মুদ্রণযোগ্য ফাইলের সংযোগ নেই (উন্নত ধরন চালু থাকলে পাতাটিই মুদ্রিত হয়)'
+  log_zip_empty: '{name} - জিপে মুদ্রণযোগ্য ফাইল নেই'
+  log_zip_row: '{path} (জিপ, {files})'
+  log_zip_unreadable: '{name} - জিপ পড়া গেল না: {error}'
+  log_zoomed: পাতা {pages} বড় করা হয়েছে
+  low_contrast: নিম্ন বৈপরীত্য
+  marks: চিহ্ন
+  mirror_left_right: বাঁ-ডান আয়না
+  mirror_top_bottom: ঊর্ধ্ব-অধঃ আয়না
+  missing_info: তথ্য অসম্পূর্ণ
+  move_down_queue: সারিতে নিচে সরানো
+  move_up_queue: সারিতে উপরে সরানো
+  msg_already_running: একটি সারি আগেই চলছে; আগে থামান বা বাতিল করুন।
+  msg_name_and_ip: নাম ও IP ঠিকানা, দুটিই প্রয়োজন।
+  msg_queue_empty: সারি শূন্য।
+  queue_empty_hint: মুদ্রণের জন্য ফাইল, ফোল্ডার বা জিপ এখানে টেনে আনুন; অথবা ফাইল অন্তর্ভুক্তি ব্যবহার করুন।
+  msg_stop_and_close: মুদ্রণ চলছে। সারি থামিয়ে বন্ধ করা হবে?
+  msg_turn_stack: বিজোড় পাতা মুদ্রিত হয়েছে। গোছাটি উল্টে ট্রেতে রাখুন, তারপর এগিয়ে যান।
+  n_file: 'ফাইল: {n}'
+  n_page: 'পাতা: {n}'
+  n_printer: 'মুদ্রক: {n}'
+  n_sheet: 'পত্র: {n}'
+  name: নাম
+  name_a_z: নাম (ক থেকে হ)
+  name_for_these_settings: 'এই বিন্যাসের নাম:'
+  name_z_a: নাম (হ থেকে ক)
+  'no': না
+  none: কিছু না
+  nothing_to_print: মুদ্রণের কিছু নেই
+  nothing_to_schedule: সময়নির্ধারণের কিছু নেই
+  odd_pages_first_then_the_stack_is_turned_over_an: আগে বিজোড় পাতা; তারপর গোছা উল্টে আবার রাখা হয়, আর জোড় পাতা পিছনে মুদ্রিত হয়
+  odd_pages_only: শুধু বিজোড় পাতা
+  ok: ঠিক আছে
+  on_each_page: প্রতি পাতায়
+  one: এক
+  one_copy_of_each_file_then_the_next_copy_of_each: প্রতিটি ফাইলের একটি প্রতিলিপি, তারপর প্রতিটির পরের প্রতিলিপি
+  open_containing_folder: ধারক ফোল্ডার খোলা
+  open_in_default_viewer: পূর্বনির্ধারিত দর্শকে খোলা
+  order: ক্রম
+  order_of_the_whole_queue: পুরো সারির ক্রম
+  orientation: অভিমুখ
+  own: নিজস্ব
+  page_1_of_every_file_then_page_2_of_every_file: প্রতিটি ফাইলের ১ম পাতা, তারপর প্রতিটির ২য় পাতা
+  page_by_page: পাতা ধরে ধরে
+  page_check_found: '<b>{title}</b>: পাতা {pages}'
+  page_check_title: 'পরীক্ষার পাতা: {name}'
+  page_count_fewer_more: পাতার সংখ্যা (কম থেকে বেশি)
+  page_count_more_fewer: পাতার সংখ্যা (বেশি থেকে কম)
+  page_count_unknown: পাতার সংখ্যা অজানা
+  page_numbers: পাতার সংখ্যা
+  page_range: পাতার পরিসর
+  pages: পাতা
+  pages_of_all_files_in_turn: সব ফাইলের পাতা পালাক্রমে
+  pages_per_sheet: প্রতি পত্রে পাতা
+  paper_area_and_a_rough_ink_and_power_estimate_as: কাগজের ক্ষেত্রফল এবং কালি ও বিদ্যুতের মোটামুটি অনুমান, পাতার গড় আচ্ছাদন ধরে (অনুমান, পরিমাপ নয়)।
+  paper_size: কাগজের আকার
+  pause: থামানো
+  pause_queue: সারি থামানো
+  pdf_files: PDF ফাইল
+  port: পোর্ট
+  portrait: লম্ব
+  preset: সংরক্ষিত বিন্যাস
+  presets: সংরক্ষিত বিন্যাস
+  preview: প্রাকদর্শন
+  preview_selected: নির্বাচিতের প্রাকদর্শন
+  print: মুদ্রণ
+  print_all: সব মুদ্রণ
+  print_all_queued_files: সারির সব ফাইল মুদ্রণ
+  print_as_is: যেমন আছে মুদ্রণ
+  print_at: মুদ্রণের সময়
+  print_blank_page: ফাঁকা পাতা মুদ্রণ
+  print_now: এখনই মুদ্রণ
+  print_settings_2: মুদ্রণ বিন্যাস...
+  print_test_page: পরীক্ষামূলক পাতা মুদ্রণ
+  print_this: এটি মুদ্রণ
+  printable_files_on_the_page: পাতার মুদ্রণযোগ্য ফাইল
+  printable_format: মুদ্রণযোগ্য ধরন
+  printable_format_2: মুদ্রণযোগ্য ধরন...
+  printer: মুদ্রক
+  printing: মুদ্রণ
+  printing_style_each_page_drawn_again_in_it_pdf_o: 'মুদ্রণের শৈলী: প্রতিটি পাতা তাতে আবার আঁকা হয় (শুধু PDF)।'
+  progress_format: '%v/%m পত্র'
+  prompt_url: 'একটি ফাইলের (PDF ইত্যাদি) বা ওয়েব পাতার সংযোগ:'
+  protects_against_removable_media_e_g_a_usb_drive: মুদ্রণ চলাকালে অপসারণযোগ্য মাধ্যম (যেমন USB ড্রাইভ) খুলে নিলে সুরক্ষা দেয়।
+  protocol: প্রোটোকল
+  queue: সারি
+  queue_behavior: সারির আচরণ
+  refresh_printers: মুদ্রক রিফ্রেশ
+  remove: সরানো
+  remove_selected: নির্বাচিত সরানো
+  resume: আবার চালানো
+  resume_queue: সারি আবার চালানো
+  retry_failed: ব্যর্থগুলির পুনঃচেষ্টা
+  reverse_order_last_page_first: উল্টো ক্রম (শেষ পাতা আগে)
+  save: সংরক্ষণ
+  save_settings_as_preset_2: বিন্যাস সংরক্ষণ...
+  scan_current_folder_2: বর্তমান ফোল্ডার অনুসন্ধান...
+  scan_with_noise: কোলাহলযুক্ত স্ক্যান
+  scan_with_noise_a_gray_veil_or_specks: কোলাহলযুক্ত স্ক্যান (ধূসর আবরণ বা ছিটে)
+  schedule_for_later_2: পরের জন্য সময়নির্ধারণ...
+  schedule_queue_for_later: সারির মুদ্রণ পরের জন্য নির্ধারণ
+  sepia: সেপিয়া
+  settings_for_selected_file: নির্বাচিত ফাইলের বিন্যাস
+  show_advanced_file_formats_when_scanning: অনুসন্ধানে উন্নত ফাইলের ধরন দেখানো
+  show_advanced_print_statistics: উন্নত মুদ্রণ পরিসংখ্যান দেখানো
+  sides: পার্শ্ব
+  signature: স্বাক্ষর
+  signature_2: স্বাক্ষর...
+  watermark_2: পটচিহ্ন...
+  watermark: পটচিহ্ন
+  behind_each_page: প্রতি পৃষ্ঠার পশ্চাতে
+  this_page: এই পৃষ্ঠা
+  every_page: প্রতি পৃষ্ঠা
+  last_page: শেষ পৃষ্ঠা
+  white_to_transparent: শুভ্র হতে স্বচ্ছ
+  along_the_diagonal: কর্ণ বরাবর
+  opacity: অস্বচ্ছতা
+  image: চিত্র
+  text: পাঠ্য
+  size: আকার
+  skip: এড়ানো
+  skip_as_if_not_there: এড়ানো (যেন নেই)
+  small_content: ক্ষুদ্র বিষয়বস্তু
+  sorting: সাজানো
+  start_each_file_on_the_back_of_the_sheet_before_: আগের পত্রের পিছনে প্রতি ফাইল শুরু
+  stats_eta: ', প্রায় {n} সেকেন্ড বাকি'
+  stats_printing: 'মুদ্রণ: {done}/{total} সম্পন্ন ({pct}%)'
+  stats_resources: প্রায় {area} বর্গমিটার কাগজ, {ink} মিলিলিটার কালি, {kwh} কিলোওয়াট-ঘণ্টা
+  status_cancelled: বাতিল
+  status_done: সম্পন্ন
+  status_failed: ব্যর্থ
+  status_pending: অপেক্ষমাণ
+  status_printing: মুদ্রণ চলছে
+  style: শৈলী
+  system_default: সিস্টেমের পূর্বনির্ধারিত
+  test_page: পরীক্ষামূলক পাতা
+  the_settings_now_shown_kept_under_a_name_to_appl: এখন দেখানো বিন্যাস একটি নামে রাখা হয়, পরে আবার প্রয়োগের জন্য
+  time_included_newer_older: অন্তর্ভুক্তির সময় (নতুন থেকে পুরনো)
+  time_included_older_newer: অন্তর্ভুক্তির সময় (পুরনো থেকে নতুন)
+  title_settings_n: 'বিন্যাস, নির্বাচিত ফাইল: {n}'
+  two_sided_on_a_one_sided_printer: একপার্শ্ব মুদ্রকে দ্বিপার্শ্ব মুদ্রণ
+  url: URL
+  url_failed: URL ব্যর্থ
+  url_included: URL অন্তর্ভুক্ত
+  view: প্রদর্শন
+  washed_out: ফিকে
+  web_page_included: ওয়েব পাতা অন্তর্ভুক্ত
+  with_several_copies_print_whole_sets_1_2_3_1_2_3: একাধিক প্রতিলিপিতে ১-১, ২-২, ৩-৩ না ছেপে পূর্ণ সেট (১-২-৩, ১-২-৩) ছাপা হয়।
+  write_translation_to_file: অনুবাদ ফাইলে লেখা
+  'yes': হ্যাঁ
+  zoom_to_fill: ভরাট করে বড় করা
+  zoom_to_fill_the_sheet: পত্র ভরাট করে বড় করা

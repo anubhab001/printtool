@@ -1,0 +1,288 @@
+name: English (US)
+strings:
+  a4_letter_blank_default: A4, Letter; blank = default
+  add: Add
+  advanced: Advanced
+  advanced_options: Advanced options
+  advanced_options_2: Advanced options...
+  after_each_file: After each file
+  all_pages: All pages
+  already_printing: Already printing
+  also_offer_the_advanced_formats_e_g_txt_log_html: Also offer the advanced formats (e.g., txt, log, html) when scanning a folder or zip.
+  apply_to_all_queued_files: Apply to all queued files
+  ask: Ask
+  auto_preview_before_printing: Auto-preview before printing
+  automatic: Automatic
+  before_and_after_each_file: Before and after each file
+  before_each_file: Before each file
+  between_columns: Between columns
+  between_rows: Between rows
+  blank_or_nearly_blank_page_a_page_number_alone: Blank or nearly blank page (a page number alone)
+  blank_page: Blank page
+  blank_page_around_each_file: Blank page around each file
+  booklet_print_both_sides_fold_in_the_middle: Booklet (print both sides, fold in the middle)
+  both_long_edge: Both (long edge)
+  both_short_edge: Both (short edge)
+  cancel: Cancel
+  cancel_queue: Cancel queue
+  check_pages_before_printing_blank_noisy_scan_sma: Check pages before printing (blank, noisy scan, small content)
+  clear_all: Clear all
+  clear_log: Clear log
+  close: Close
+  collate: Collate
+  color: Color
+  color_negative: Color negative
+  content_in_a_small_part_of_the_page: Content in a small part of the page
+  copy: Copy
+  copy_by_copy: Copy by copy
+  copy_to_temporary_file_before_printing: Copy to temporary file before printing
+  could_not_add_printer: Could not add printer
+  counting_pages: Counting pages
+  current_folder: Current folder
+  date_and_time: Date and time
+  default: default
+  default_settings: Default settings
+  delete_original_file_after_printing: Delete original file after printing
+  deletes_the_original_file_on_disk_once_it_prints: Deletes the original file on disk once it prints successfully. A file printed from inside a zip is left untouched; only its extracted temporary copy is affected.
+  detail: Detail
+  drag_a_queued_file_here_or_out_of_the_window_to_: Drag a queued file here, or out of the window, to remove it
+  duplicate: Duplicate
+  duplicate_selected: Duplicate selected
+  e_g_192_168_1_50: e.g., 192.168.1.50
+  e_g_1_3_5_blank_all_pages: e.g., 1-3,5 (blank = all pages)
+  each_file_whole_with_all_its_copies_then_the_nex: Each file whole, with all its copies, then the next
+  eject_drive_after_printing_e_g_pen_drive: Eject drive after printing (e.g., pen drive)
+  even_pages_only: Even pages only
+  every_currently_queued_file_is_scheduled_with_it: Every currently queued file is scheduled with its own settings.
+  exit: Exit
+  extension_e_g_svg: Extension, e.g. svg
+  extra_page: Extra page
+  extract_failed: 'could not extract from zip: {error}'
+  file: File
+  file_added: File added
+  file_and_queue: File and queue
+  file_by_file: File by file
+  file_dragged: File dragged
+  file_size_larger_smaller: File size (larger → smaller)
+  file_size_smaller_larger: File size (smaller → larger)
+  file_type_a_z: File type (A → Z)
+  file_type_z_a: File type (Z → A)
+  files_sharing_sheets: files sharing sheets
+  filter: Filter
+  filter_the_noise_text_and_pictures_kept: Filter the noise (text and pictures kept)
+  fit_to_page: Fit to page
+  folder_picker_title: Files in {name}
+  folder_scanned: Folder scanned
+  formats_other_than_pdf_print_only_if_the_system_: Formats other than PDF print only if the system print backend supports them.
+  frame_each_page: Frame each page
+  grayscale: Grayscale
+  grayscale_negative: Grayscale negative
+  grid_lines: Grid lines
+  grid_tip: '{cols} columns × {rows} rows'
+  guide: Guide
+  guide_2: Guide...
+  help: Help
+  help_guide_html: "<h3 id=\"queue\">Queue</h3>\n<ul>\n  <li>Drag files in from a file manager, or use Include files, Include folder or Include URL.</li>\n  <li>Drag a queued file onto the pink Remove strip, or out of the window, to take it out.</li>\n  <li>Double click a file to give it settings of its own; right-click for more.</li>\n  <li>Sorting orders the queue by time included, name, size, pages, date or type.</li>\n</ul>\n<h3 id=\"order\">Order of copies</h3>\n<p class=\"dim\">Beside Copy, for the whole queue (files A and B, two copies each):</p>\n<table>\n  <tr><td><b>File by file</b></td><td class=\"k\">A A B B</td><td>each file with all its copies, then the next</td></tr>\n  <tr><td><b>Copy by copy</b></td><td class=\"k\">A B A B</td><td>one copy of each file, then the next round</td></tr>\n  <tr><td><b>Page by page</b></td><td class=\"k\">A1 B1 A2 B2</td><td>page 1 of every file, then page 2</td></tr>\n</table>\n<ul>\n  <li>Collate keeps a file's pages in sets (1 2 3, 1 2 3) rather\
+    \ than 1 1, 2 2, 3 3.</li>\n  <li>Copies go up to 100.</li>\n</ul>\n<h3 id=\"sheet\">Pages per sheet</h3>\n<ul>\n  <li>Choose a number, then a layout; each layout is drawn with its pages in reading order.</li>\n  <li>Grid lines (between rows or columns, or a frame) are in Advanced options.</li>\n</ul>\n<h3 id=\"advanced\">Advanced options</h3>\n<ul>\n  <li>Copy to a temporary file first (for a pen drive that may be pulled out), or delete the original after printing.</li>\n  <li>Mirror, and on each page the date and time, page numbers or a signature.</li>\n  <li>Start each file on the back of the sheet before it; eject the drive after printing.</li>\n</ul>"
+  help_keys_html: "<h3 id=\"keys\">Keyboard shortcut</h3>\n<table>\n  <tr><td class=\"k\">Ctrl+O</td><td>Include files</td></tr>\n  <tr><td class=\"k\">Ctrl+Shift+O</td><td>Include folder</td></tr>\n  <tr><td class=\"k\">Ctrl+U</td><td>Include URL</td></tr>\n  <tr><td class=\"k\">Ctrl+Shift+C</td><td>Scan current folder</td></tr>\n  <tr><td class=\"k\">Delete, Ctrl+X</td><td>Remove selected</td></tr>\n  <tr><td class=\"k\">Ctrl+D, Ctrl+C</td><td>Duplicate selected</td></tr>\n  <tr><td class=\"k\">Ctrl+P</td><td>Print all</td></tr>\n  <tr><td class=\"k\">Ctrl+Up, Ctrl+Down</td><td>Move selected up or down</td></tr>\n</table>"
+  high_contrast: High contrast
+  images: Images
+  include_files: Include files
+  include_files_2: Include files...
+  include_folder: Include folder
+  include_folder_2: Include folder...
+  include_network_printer_by_ip: Include network printer by IP
+  include_network_printer_by_ip_2: Include network printer by IP...
+  include_url: Include URL
+  include_url_2: Include URL...
+  instead_of_printing_every_copy_of_file_a_then_ev: Instead of printing every copy of file A then every copy of file B, round-robin one copy of each queued file at a time until each has had all its copies.
+  interleave_copies_across_the_queue_1_2_1_2: Interleave copies across the queue (1,2,1,2...)
+  ip_address: IP address
+  keyboard_shortcut: Keyboard shortcut
+  keyboard_shortcut_2: Keyboard shortcut...
+  landscape: Landscape
+  language: Language
+  last_modified_newer_older: Last modified (newer → older)
+  last_modified_older_newer: Last modified (older → newer)
+  layout: Layout
+  log: Log
+  log_2: Log...
+  log_already_queued: ' (already queued {n}x)'
+  log_cancelling: Cancelling remaining queued files...
+  log_default_printer: 'Default printer detected: {name}'
+  log_done: Done.
+  log_extract_for_schedule: 'Could not extract {name} from zip to schedule it: {error}'
+  log_filtered: filtered page {pages}
+  log_folder_empty: '{path} - no printable files found'
+  log_folder_row: '{path} (folder, {files})'
+  log_joined: 'Printing as one ({what}): {files}.'
+  log_no_printers: No printers detected yet. Click 'Refresh printers' after connecting one, or check the OS print setup.
+  log_not_removed: Could not remove {drive}
+  log_paused: Queue paused after the current file.
+  log_preset_applied: Preset {name} applied.
+  log_preview_failed: 'Could not open {name} from zip for preview: {error}'
+  log_printers_found: 'Printers found: {n}.'
+  log_printing: 'Printing, files: {n}...'
+  log_rejected_shortcut: '{name} - rejected (a shortcut to nothing that exists)'
+  log_rejected_type: '{name} - rejected (not a printable file)'
+  log_removed: Removed {drive}
+  log_resumed: Queue resumed.
+  log_scheduled: 'Scheduled for {at}, files: {done} of {n}.'
+  log_settings_applied: 'Applied current settings in the queue, files: {n}.'
+  log_settings_updated: 'Updated settings, files: {n}.'
+  log_shortcut_target: '{name} - the file it points to: {target}'
+  log_skipped: skipped page {pages}
+  log_translation_written: Translation written to {path}
+  log_url_failed: '{url}: {error}'
+  log_url_none: '{url}: no printable files linked (with advanced formats on, the page itself prints)'
+  log_zip_empty: '{name} - no printable files found in zip'
+  log_zip_row: '{path} (zip, {files})'
+  log_zip_unreadable: '{name} - could not read zip: {error}'
+  log_zoomed: zoomed page {pages}
+  low_contrast: Low contrast
+  marks: Marks
+  mirror_left_right: Mirror left-right
+  mirror_top_bottom: Mirror top-bottom
+  missing_info: Missing info
+  move_down_queue: Move down queue
+  move_up_queue: Move up queue
+  msg_already_running: A queue is already running; pause or cancel it first.
+  msg_name_and_ip: Both a name and an IP address are required.
+  msg_queue_empty: The queue is empty.
+  queue_empty_hint: Drop files, folders or zips here to print them, or use Include files.
+  msg_stop_and_close: Printing is in progress. Stop the queue and close?
+  msg_turn_stack: The odd pages are printed. Turn the stack over, put it back in the tray, then go on.
+  n_file: 'Files: {n}'
+  n_page: 'Pages: {n}'
+  n_printer: 'Printers: {n}'
+  n_sheet: 'Sheets: {n}'
+  name: Name
+  name_a_z: Name (A → Z)
+  name_for_these_settings: 'Name for these settings:'
+  name_z_a: Name (Z → A)
+  'no': 'No'
+  none: None
+  nothing_to_print: Nothing to print
+  nothing_to_schedule: Nothing to schedule
+  odd_pages_first_then_the_stack_is_turned_over_an: Odd pages first; then the stack is turned over and put back, and the even pages print on the backs
+  odd_pages_only: Odd pages only
+  ok: OK
+  on_each_page: On each page
+  one: One
+  one_copy_of_each_file_then_the_next_copy_of_each: One copy of each file, then the next copy of each
+  open_containing_folder: Open containing folder
+  open_in_default_viewer: Open in default viewer
+  order: Order
+  order_of_the_whole_queue: Order of the whole queue
+  orientation: Orientation
+  own: Own
+  page_1_of_every_file_then_page_2_of_every_file: Page 1 of every file, then page 2 of every file
+  page_by_page: Page by page
+  page_check_found: '<b>{title}</b>: page {pages}'
+  page_check_title: 'Pages to check: {name}'
+  page_count_fewer_more: Page count (fewer → more)
+  page_count_more_fewer: Page count (more → fewer)
+  page_count_unknown: Page count unknown
+  page_numbers: Page numbers
+  page_range: Page range
+  pages: Pages
+  pages_of_all_files_in_turn: pages of all files in turn
+  pages_per_sheet: Pages per sheet
+  paper_area_and_a_rough_ink_and_power_estimate_as: Paper area and a rough ink and power estimate, assuming average page coverage (an estimate, not a measurement).
+  paper_size: Paper size
+  pause: Pause
+  pause_queue: Pause queue
+  pdf_files: PDF files
+  port: Port
+  portrait: Portrait
+  preset: Preset
+  presets: Presets
+  preview: Preview
+  preview_selected: Preview selected
+  print: Print
+  print_all: Print all
+  print_all_queued_files: Print all queued files
+  print_as_is: Print as is
+  print_at: Print at
+  print_blank_page: Print blank page
+  print_now: Print now
+  print_settings_2: Print settings...
+  print_test_page: Print test page
+  print_this: Print this
+  printable_files_on_the_page: Printable files on the page
+  printable_format: Printable format
+  printable_format_2: Printable format...
+  printer: Printer
+  printing: Printing
+  printing_style_each_page_drawn_again_in_it_pdf_o: 'Printing style: Each page drawn again in it (PDF only).'
+  progress_format: '%v/%m sheets'
+  prompt_url: 'A link to a file (PDF, ...) or a web page:'
+  protects_against_removable_media_e_g_a_usb_drive: Protects against removable media (e.g., a USB drive) being pulled mid-job.
+  protocol: Protocol
+  queue: Queue
+  queue_behavior: Queue behavior
+  refresh_printers: Refresh printers
+  remove: Remove
+  remove_selected: Remove selected
+  resume: Resume
+  resume_queue: Resume queue
+  retry_failed: Retry failed
+  reverse_order_last_page_first: Reverse order (last page first)
+  save: Save
+  save_settings_as_preset_2: Save settings as preset...
+  scan_current_folder_2: Scan current folder...
+  scan_with_noise: Scan with noise
+  scan_with_noise_a_gray_veil_or_specks: Scan with noise (a gray veil or specks)
+  schedule_for_later_2: Schedule for later...
+  schedule_queue_for_later: Schedule queue for later
+  sepia: Sepia
+  settings_for_selected_file: Settings for selected file
+  show_advanced_file_formats_when_scanning: Show advanced file formats when scanning
+  show_advanced_print_statistics: Show advanced print statistics
+  sides: Sides
+  signature: Signature
+  signature_2: Signature...
+  watermark_2: Watermark...
+  watermark: Watermark
+  behind_each_page: Behind each page
+  this_page: This page
+  every_page: Every page
+  last_page: Last page
+  white_to_transparent: White to transparent
+  along_the_diagonal: Along the diagonal
+  opacity: Opacity
+  image: Image
+  text: Text
+  size: Size
+  skip: Skip
+  skip_as_if_not_there: Skip (as if not there)
+  small_content: Small content
+  sorting: Sorting
+  start_each_file_on_the_back_of_the_sheet_before_: Start each file on the back of the sheet before it
+  stats_eta: ', ~{n}s remaining'
+  stats_printing: 'Printing: {done}/{total} done ({pct}%)'
+  stats_resources: ~{area} m² paper, ~{ink} mL ink, ~{kwh} kWh
+  status_cancelled: cancelled
+  status_done: DONE
+  status_failed: FAILED
+  status_pending: PENDING
+  status_printing: PRINTING
+  style: Style
+  system_default: System default
+  test_page: Test page
+  the_settings_now_shown_kept_under_a_name_to_appl: The settings now shown, kept under a name to apply again later
+  time_included_newer_older: Time included (newer → older)
+  time_included_older_newer: Time included (older → newer)
+  title_settings_n: 'Settings, selected files: {n}'
+  two_sided_on_a_one_sided_printer: Two-sided on a one-sided printer
+  url: URL
+  url_failed: URL failed
+  url_included: URL included
+  view: View
+  washed_out: Washed out
+  web_page_included: Web page included
+  with_several_copies_print_whole_sets_1_2_3_1_2_3: With several copies, print whole sets (1-2-3, 1-2-3) instead of 1-1, 2-2, 3-3.
+  write_translation_to_file: Write translation to file
+  'yes': 'Yes'
+  zoom_to_fill: Zoom to fill
+  zoom_to_fill_the_sheet: Zoom to fill the sheet

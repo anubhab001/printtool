@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "printtool"
-version = "11"
+version = "12"
 description = "Batch PDF printing without a viewer or print dialog, as a CLI and a GUI."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -24,16 +24,17 @@ classifiers = [
     "Topic :: Printing",
 ]
 dependencies = [
-    "click>=8.1",
-    "pyyaml>=6.0",
-    "pypdf>=4.0",
-    "reportlab>=4.0",
+    "click>=8.5",
+    "pyyaml>=6.0.3",
+    "pypdf>=7.0",
+    "reportlab>=5.1",
+    "pillow>=10",
 ]
 
 [project.optional-dependencies]
-gui = ["PySide6>=6.6"]
-win32 = ["pywin32>=306; sys_platform == 'win32'"]
-build = ["pyinstaller>=6.10"]
+gui = ["PySide6>=6.12"]
+win32 = ["pywin32>=312; sys_platform == 'win32'"]
+build = ["pyinstaller>=6.22"]
 
 [project.scripts]
 printtool = "printtool.cli:main"
@@ -45,7 +46,7 @@ printtool-gui = "printtool.gui.app:main"
 include = ["printtool*"]
 
 [tool.setuptools.package-data]
-"printtool.gui" = ["assets/*.png"]
+"printtool.gui" = ["assets/*.png", "assets/*.ico", "assets/lang/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

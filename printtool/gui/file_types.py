@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout
                                QVBoxLayout, QWidget)
 
 from ..core import settings
+from ..i18n import t
 
 PRESETS = ["pdf", "docx", "doc", "pptx", "ppt", "xlsx", "odt", "rtf", "txt", "html", "png", "jpg"]
 
@@ -13,7 +14,7 @@ PRESETS = ["pdf", "docx", "doc", "pptx", "ppt", "xlsx", "odt", "rtf", "txt", "ht
 class FileTypesDialog(QDialog):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Printable formats")
+        self.setWindowTitle(t("Printable format"))
         saved = settings.load_defaults()
         self._chosen = set(saved["printable_extensions"])
         self._custom = [e for e in dict.fromkeys(list(saved.get("custom_extensions") or []) + sorted(self._chosen)) if e not in PRESETS]
@@ -24,7 +25,7 @@ class FileTypesDialog(QDialog):
         self._fill()
 
         self._new = QLineEdit()
-        self._new.setPlaceholderText("Extension, e.g. svg")
+        self._new.setPlaceholderText(t("Extension, e.g. svg"))
         self._new.returnPressed.connect(self._add)
         add = QPushButton("Add")
         add.clicked.connect(self._add)

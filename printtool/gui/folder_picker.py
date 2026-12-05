@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialogButtonBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QDialog
 
+from ..i18n import tid
 from ..core.discovery import find_printable_files
 from ..core.settings import load_extensions
 
@@ -17,7 +18,7 @@ PATH_ROLE = Qt.UserRole
 class FolderPickerDialog(QDialog):
     def __init__(self, folder: Path, parent=None, *, advanced: bool = False) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"Files in {folder.name or folder}")
+        self.setWindowTitle(tid("folder_picker_title", name=folder.name or folder))
         self.resize(480, 500)
 
         self.tree = QTreeWidget()

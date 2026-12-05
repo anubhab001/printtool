@@ -7,6 +7,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QLabel,
+    QPushButton,
     QHBoxLayout,
     QCheckBox,
     QComboBox,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..i18n import t, tid
 from ..core.models import Duplex, Orientation, PrintSettings
 from ..core.settings import default_print_settings
 
@@ -99,7 +101,7 @@ class SettingsWidget(QWidget):
         self._sync_grids(1)
 
         self.paper_edit = QLineEdit()
-        self.paper_edit.setPlaceholderText("e.g., A4, Letter (blank = printer default)")
+        self.paper_edit.setPlaceholderText("A4, Letter; blank = default")
 
         self.orientation_combo = QComboBox()
         orientation_labels = {Orientation.AUTO: "Automatic"}
@@ -149,9 +151,17 @@ class SettingsWidget(QWidget):
         self.stamp_date_check = QCheckBox("Date and time")
         self.page_numbers_check = QCheckBox("Page numbers")
         self.signature_check = QCheckBox("Signature")
-        self.signature_path = ""
+        self.signature_path = ""  # a picture in the fixed corner (settings from before the placing window)
+        self.signature_place: dict | None = None  # a picture placed and sized by the user (core/marks.py)
         self.signature_check.toggled.connect(self._choose_signature)
-        # For the whole queue.
+        self.signature_edit = QPushButton(t("Signature") + "...")
+        self.signature_edit.clicked.connect(lambda: self._place_signature(keep=True))
+        self.watermark: dict | None = None
+        self.watermark_check = QCheckBox("Watermark")
+        self.watermark_check.toggled.connect(self._choose_watermark)
+        self.watermark_edit = QPushButton(t("Watermark") + "...")
+        self.watermark_edit.clicked.connect(lambda: self._set_watermark(keep=True))
+        self.preview_pdf = lambda: None  # set by the window: the PDF to show the marks on
         self.order_combo = QComboBox()
         for label, key, tip in (("File by file", "files", "Each file whole, with all its copies, then the next"),
                                 ("Copy by copy", "copies", "One copy of each file, then the next copy of each"),
@@ -193,10 +203,14 @@ class SettingsWidget(QWidget):
 
         marks = QHBoxLayout()
         marks.addWidget(QLabel("On each page"))
-        for box in (self.stamp_date_check, self.page_numbers_check, self.signature_check):
+        for box in (self.stamp_date_check, self.page_numbers_check, self.signature_check, self.signature_edit):
             marks.addWidget(box)
         marks.addStretch()
-        # Only for several pages per sheet.
+        behind = QHBoxLayout()
+        behind.addWidget(QLabel("Behind each page"))
+        behind.addWidget(self.watermark_check)
+        behind.addWidget(self.watermark_edit)
+        behind.addStretch()
         self._grid_lines = QWidget()
         lines_row = QHBoxLayout(self._grid_lines)
         lines_row.setContentsMargins(0, 0, 0, 0)
@@ -207,7 +221,7 @@ class SettingsWidget(QWidget):
         advanced_box = QTabWidget()
         advanced_box.addTab(tab([("Style", self.style_combo), ("Pages", self.which_combo), self.reverse_check, self.booklet_check,
                                  self.mirror_lr_check, self.mirror_tb_check]), "Pages")
-        advanced_box.addTab(tab([marks, self._grid_lines, self.lines_frame]), "Marks")
+        advanced_box.addTab(tab([marks, behind, self._grid_lines, self.lines_frame]), "Marks")
         advanced_box.addTab(tab([self.buffer_copy_check, self.delete_after_print_check, self.share_sheets_check, self.eject_check]), "File and queue")
         from PySide6.QtWidgets import QDialog, QDialogButtonBox, QVBoxLayout
 
@@ -226,10 +240,9 @@ class SettingsWidget(QWidget):
         copy_row = QHBoxLayout()
         copy_row.addWidget(self.copies_spin)
         copy_row.addWidget(self.collate_check)
-        copy_row.addSpacing(10)
-        copy_row.addWidget(QLabel("Order"))
-        copy_row.addWidget(self.order_combo, 1)
+        copy_row.addStretch(1)  # The order has a row of its own: In a longer language the two did not fit side by side and both were cut off
         layout.addRow("Copy", copy_row)
+        layout.addRow("Order", self.order_combo)
         layout.addRow("Sides", self.duplex_combo)
         nup_row = QHBoxLayout()
         nup_row.addWidget(self.nup_spin)
@@ -249,16 +262,40 @@ class SettingsWidget(QWidget):
         self.load_settings(default_print_settings())
 
     def _choose_signature(self, on: bool) -> None:
-        if not on:
-            return
-        from PySide6.QtWidgets import QFileDialog
+        if on and not self.signature_place:
+            self._place_signature()
+        self.signature_edit.setEnabled(self.signature_check.isChecked())
 
-        path, _ = QFileDialog.getOpenFileName(self, "Signature", self.signature_path, "Images (*.png *.jpg *.jpeg)")
-        if path:
-            self.signature_path = path
-            self.signature_check.setToolTip(path)
-        elif not self.signature_path:
+    def _place_signature(self, keep: bool = False) -> None:
+        """The window to choose the picture and put it on a page; cancelled: the box is unticked unless a signature was there."""
+        from .marks_dialog import SignatureDialog
+
+        dlg = SignatureDialog(self, self.signature_place, self.preview_pdf())
+        if dlg.exec() and dlg.place().image:
+            self.signature_place = dlg.place().to_dict()
+            self.signature_check.setToolTip(self.signature_place["image"])
+        elif not self.signature_place and not keep:
+            self.signature_check.blockSignals(True)
             self.signature_check.setChecked(False)
+            self.signature_check.blockSignals(False)
+        self.signature_edit.setEnabled(self.signature_check.isChecked())
+
+    def _choose_watermark(self, on: bool) -> None:
+        if on and not self.watermark:
+            self._set_watermark()
+        self.watermark_edit.setEnabled(self.watermark_check.isChecked())
+
+    def _set_watermark(self, keep: bool = False) -> None:
+        from .marks_dialog import WatermarkDialog
+
+        dlg = WatermarkDialog(self, self.watermark, self.preview_pdf())
+        if dlg.exec() and dlg.mark() is not None:
+            self.watermark = dlg.mark().to_dict()
+        elif not self.watermark and not keep:
+            self.watermark_check.blockSignals(True)
+            self.watermark_check.setChecked(False)
+            self.watermark_check.blockSignals(False)
+        self.watermark_edit.setEnabled(self.watermark_check.isChecked())
 
     def _lines(self) -> tuple[str, ...]:
         return tuple(name for name, box in (("rows", self.lines_rows), ("columns", self.lines_cols), ("frame", self.lines_frame)) if box.isChecked())
@@ -304,7 +341,7 @@ class SettingsWidget(QWidget):
         for cols, rows in grids_for(per_sheet):
             # The drawing says it all; the size stays as a tooltip.
             self.grid_combo.addItem(self._sheet_icon(per_sheet, cols, rows), "", (cols, rows))
-            self.grid_combo.setItemData(self.grid_combo.count() - 1, f"{cols} columns \u00d7 {rows} rows", Qt.ToolTipRole)
+            self.grid_combo.setItemData(self.grid_combo.count() - 1, tid("grid_tip", cols=cols, rows=rows), Qt.ToolTipRole)
         # Only the preset grids (no rows of one's own).
         if chosen is not None:
             self.grid_combo.setCurrentIndex(max(0, self.grid_combo.findData(chosen)))
@@ -322,7 +359,7 @@ class SettingsWidget(QWidget):
             self.lines_frame.setVisible(many)
 
     def _grid_chosen(self, index: int) -> None:
-        return  # preset grids only
+        return
         from PySide6.QtWidgets import QInputDialog
 
         text, ok = QInputDialog.getText(self, "Rows set by hand", "Pages in each row, top to bottom (for example 2, 1):",
@@ -389,7 +426,9 @@ class SettingsWidget(QWidget):
             booklet=self.booklet_check.isChecked(),
             stamp_date=self.stamp_date_check.isChecked(),
             page_numbers=self.page_numbers_check.isChecked(),
-            signature=self.signature_path if self.signature_check.isChecked() and self.signature_path else None,
+            signature=self.signature_path if self.signature_check.isChecked() and self.signature_path and not self.signature_place else None,
+            signature_place=self.signature_place if self.signature_check.isChecked() and self.signature_place else None,
+            watermark=self.watermark if self.watermark_check.isChecked() and self.watermark else None,
             pages_per_sheet=self.nup_spin.value(),
             pages_grid=self.grid_combo.currentData() if self.nup_spin.value() > 1 and self._is_grid() else None,
             pages_rows=tuple(int(x) for x in self.grid_combo.currentData()[5:].split(",")) if self.nup_spin.value() > 1 and self._is_rows() else None,
@@ -421,9 +460,16 @@ class SettingsWidget(QWidget):
         self.stamp_date_check.setChecked(settings.stamp_date)
         self.page_numbers_check.setChecked(settings.page_numbers)
         self.signature_path = settings.signature or ""
+        self.signature_place = getattr(settings, "signature_place", None)
         self.signature_check.blockSignals(True)
-        self.signature_check.setChecked(bool(settings.signature))
+        self.signature_check.setChecked(bool(settings.signature or self.signature_place))
         self.signature_check.blockSignals(False)
+        self.signature_edit.setEnabled(self.signature_check.isChecked())
+        self.watermark = getattr(settings, "watermark", None)
+        self.watermark_check.blockSignals(True)
+        self.watermark_check.setChecked(bool(self.watermark))
+        self.watermark_check.blockSignals(False)
+        self.watermark_edit.setEnabled(self.watermark_check.isChecked())
         self.nup_spin.setValue(settings.pages_per_sheet)
         self.lines_rows.setChecked("rows" in settings.pages_lines)
         self.lines_cols.setChecked("columns" in settings.pages_lines)
