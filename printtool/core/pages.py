@@ -4,16 +4,39 @@
 from __future__ import annotations
 
 import io
+import threading
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import scratch
 
-try:
-    from pypdf import PdfReader, PdfWriter, Transformation
-except Exception:  # pragma: no cover - optional dependency
-    PdfReader = None
-    PdfWriter = None
-    Transformation = None
+if TYPE_CHECKING:
+    from pypdf import PageObject
+
+# pypdf takes about 0.65 s to import (most of it its cryptography providers), which is more than the whole window: it is loaded when a PDF is first read or written, not at start-up.
+PdfReader = None
+PdfWriter = None
+Transformation = None
+_loaded = False
+_load_lock = threading.Lock()
+
+
+def _pypdf() -> bool:
+    """Load pypdf on first use (from any thread); False when it is not installed."""
+    global PdfReader, PdfWriter, Transformation, _loaded
+    if _loaded:
+        return PdfReader is not None
+    with _load_lock:
+        if not _loaded:
+            try:
+                from pypdf import PdfReader as _r, PdfWriter as _w, Transformation as _t
+
+                PdfReader, PdfWriter, Transformation = _r, _w, _t
+            except Exception:  # pragma: no cover - optional dependency
+                pass
+            _loaded = True
+    return PdfReader is not None
+
 
 # Square centimeters, common sizes only; an unrecognized or unset paper_size falls back to A4 for the estimate, since that is what fit_to_page would scale to on most printers anyway.
 _PAPER_AREA_CM2 = {
@@ -29,7 +52,7 @@ _KWH_PER_PAGE = 0.02
 
 
 def count_pages(path: Path) -> int | None:
-    if PdfReader is None or path.suffix.lower() != ".pdf" or not path.is_file():
+    if not _pypdf() or path.suffix.lower() != ".pdf" or not path.is_file():
         return None
     try:
         return len(PdfReader(str(path)).pages)
@@ -39,7 +62,7 @@ def count_pages(path: Path) -> int | None:
 
 def count_pages_in_bytes(data: bytes) -> int | None:
     """A page count straight from a PDF's own bytes, so a zip member's page count is known before it is ever extracted to disk."""
-    if PdfReader is None:
+    if not _pypdf():
         return None
     try:
         return len(PdfReader(io.BytesIO(data)).pages)
@@ -61,6 +84,7 @@ def _paper_points(paper_size: str | None) -> tuple[float, float]:
 
 def build_blank_pdf(paper_size: str | None) -> Path:
     """A single, genuinely blank page at `paper_size`, for printer/paper checks that do not need any real content."""
+    _pypdf()
     width, height = _paper_points(paper_size)
     writer = PdfWriter()
     writer.add_blank_page(width=width, height=height)
@@ -74,6 +98,7 @@ def build_test_pdf(paper_size: str | None) -> Path:
     """A blank page with a border rectangle inset from each edge, as a quick visual check that a printer is not cropping or mis-scaling."""
     from pypdf.generic import DecodedStreamObject, NameObject
 
+    _pypdf()
     width, height = _paper_points(paper_size)
     writer = PdfWriter()
     page = writer.add_blank_page(width=width, height=height)
@@ -91,7 +116,7 @@ def build_test_pdf(paper_size: str | None) -> Path:
 
 def mirror_pdf(path: Path, horizontal: bool, vertical: bool) -> Path | None:
     """A mirrored copy of `path` written to a fresh temp folder, or None when there is nothing to do (no mirroring requested, pypdf missing, or the file is not a PDF)."""
-    if PdfReader is None or not (horizontal or vertical) or path.suffix.lower() != ".pdf":
+    if not _pypdf() or not (horizontal or vertical) or path.suffix.lower() != ".pdf":
         return None
     try:
         writer = PdfWriter(clone_from=str(path))
@@ -110,7 +135,7 @@ def mirror_pdf(path: Path, horizontal: bool, vertical: bool) -> Path | None:
 
 def arrange_pdf(path: Path, which: str = "all", reverse: bool = False, booklet: bool = False) -> Path | None:
     """A copy with only the odd or the even pages (`which`), in reverse order, or laid out as a booklet (two pages side by side on each side of a sheet, in the order that folds into a book); None when there is nothing to do or the file is not a PDF."""
-    if PdfReader is None or path.suffix.lower() != ".pdf" or (which == "all" and not reverse and not booklet):
+    if not _pypdf() or path.suffix.lower() != ".pdf" or (which == "all" and not reverse and not booklet):
         return None
     try:
         reader = PdfReader(str(path))
@@ -197,7 +222,7 @@ def nup_pdf(path: Path, per_sheet: int, grid: tuple[int, int] | None = None, lin
     """A copy of `path` with several pages scaled into cells on each sheet, reading left to right, top to bottom: `per_sheet` pages in a grid, or rows of their own (`rows`); optional lines between rows, between columns, or around each page. None when there is nothing to do (one per sheet, pypdf missing, or not a PDF)."""
     if rows:
         per_sheet = sum(rows)
-    if PdfReader is None or per_sheet <= 1 or path.suffix.lower() != ".pdf":
+    if not _pypdf() or per_sheet <= 1 or path.suffix.lower() != ".pdf":
         return None
     try:
         from pypdf import PageObject
@@ -250,42 +275,22 @@ def _grid_lines(width: float, height: float, layout, lines) -> "PageObject":
     return PdfReader(buf).pages[0]
 
 
-def stamp_pdf(path: Path, date: bool = True, numbers: bool = False, signature: str | None = None) -> Path | None:
-    """A copy of `path` with, on every page, any of: the date and time (bottom right), the page number (bottom centre) and a signature image (bottom left). Drawn with a reportlab overlay merged by pypdf. None when there is nothing to do or it cannot be done (not a PDF)."""
-    if PdfReader is None or path.suffix.lower() != ".pdf" or not (date or numbers or signature):
+def stamp_pdf(path: Path, date: bool = True, numbers: bool = False, signature: str | None = None, place=None, watermark=None) -> Path | None:
+    """A copy of `path` with, on every page, any of: the date and time (bottom right), the page number (bottom centre), a signature image (bottom left, or where `place` puts it, on the pages it names) and a watermark behind the page (core/marks.py). Drawn with a reportlab overlay merged by pypdf. None when there is nothing to do or it cannot be done (not a PDF)."""
+    if not _pypdf() or path.suffix.lower() != ".pdf" or not (date or numbers or signature or place or watermark):
         return None
     try:
-        from datetime import datetime
-
-        from reportlab.lib.utils import ImageReader
-        from reportlab.pdfgen import canvas
+        from . import marks
 
         writer = PdfWriter(clone_from=str(path))
-        stamp_text = datetime.now().strftime("%Y-%m-%d %H:%M")
-        image = ImageReader(signature) if signature and Path(signature).exists() else None
-        total = len(writer.pages)
-        for n, page in enumerate(writer.pages, start=1):
-            width, height = float(page.mediabox.width), float(page.mediabox.height)
-            buf = io.BytesIO()
-            c = canvas.Canvas(buf, pagesize=(width, height))
-            c.setFont("Helvetica", 8)
-            if date:
-                c.drawRightString(width - 18, 12, stamp_text)
-            if numbers:
-                c.drawCentredString(width / 2, 12, f"{n} / {total}")
-            if image:
-                iw, ih = image.getSize()
-                h = 28
-                c.drawImage(image, 18, 10, width=h * iw / ih, height=h, mask="auto")
-            c.save()
-            buf.seek(0)
-            page.merge_page(PdfReader(buf).pages[0])
+        marks.apply(writer, date, numbers, place, signature, watermark)
         dest = scratch.folder("printtool-stamp-") / path.name
         with open(dest, "wb") as f:
             writer.write(f)
         return dest
     except Exception:
         return None
+
 
 def paper_area_cm2(paper_size: str | None, pages: int) -> float:
     area = _PAPER_AREA_CM2.get((paper_size or "A4").upper(), _PAPER_AREA_CM2["A4"])
@@ -308,7 +313,7 @@ def sheets_needed(page_counts: list[int], per_sheet: int = 1, both_sides: bool =
 
 def concat_pdfs(paths: list[Path]) -> Path | None:
     """One PDF with the pages of `paths` in order."""
-    if PdfReader is None or not paths:
+    if not _pypdf() or not paths:
         return None
     try:
         writer = PdfWriter()
@@ -325,7 +330,7 @@ def concat_pdfs(paths: list[Path]) -> Path | None:
 
 def interleave_pdfs(paths: list[Path]) -> Path | None:
     """One PDF taking page 1 of every file, then page 2 of every file that has one, and so on."""
-    if PdfReader is None or not paths:
+    if not _pypdf() or not paths:
         return None
     try:
         readers = [PdfReader(str(p)) for p in paths]

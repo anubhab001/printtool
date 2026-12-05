@@ -17,7 +17,7 @@ CLEAN_LEVEL = 225  # in a filtered scan, every channel at or above this turns wh
 
 @dataclass
 class PageFinding:
-    page: int  # from 0
+    page: int
     kind: str  # "blank", "noise" or "small"
     box: QRectF | None = None  # "small": the content, in fractions of the page (x, y, width, height)
 
@@ -128,7 +128,9 @@ def ask(parent, name: str, found: list[PageFinding], presets: dict | None = None
     from PySide6.QtWidgets import QButtonGroup, QDialog, QDialogButtonBox, QLabel, QRadioButton, QVBoxLayout
 
     dlg = QDialog(parent)
-    dlg.setWindowTitle(f"Pages to check: {name}")
+    from ..i18n import t, tid
+
+    dlg.setWindowTitle(tid("page_check_title", name=name))
     lay = QVBoxLayout(dlg)
     groups = {}
     texts = {
@@ -140,16 +142,16 @@ def ask(parent, name: str, found: list[PageFinding], presets: dict | None = None
         numbers = [f.page for f in found if f.kind == kind and kind not in decided]
         if not numbers:
             continue
-        lay.addWidget(QLabel(f"<b>{title}</b>: page {pages_text(numbers)}"))
+        lay.addWidget(QLabel(tid("page_check_found", title=t(title), pages=pages_text(numbers))))
         group = QButtonGroup(dlg)
         for k, option in enumerate(options):
-            b = QRadioButton(option)
+            b = QRadioButton(t(option))
             b.setChecked(k == default)
             group.addButton(b, k)
             lay.addWidget(b)
         groups[kind] = group
     box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-    box.button(QDialogButtonBox.Ok).setText("Print")
+    box.button(QDialogButtonBox.Ok).setText(t("Print"))
     box.accepted.connect(dlg.accept)
     box.rejected.connect(dlg.reject)
     lay.addWidget(box)

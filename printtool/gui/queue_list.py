@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..i18n import t
 from PySide6.QtCore import QMimeData, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QCursor, QDrag, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
@@ -78,19 +79,29 @@ class StatusGlyphDelegate(QStyledItemDelegate):
                 painter.drawLine(int(x), rect.top(), int(x), rect.bottom())
         painter.restore()
 
+    GLYPH_ROOM = 30  # the status glyph's strip at the right edge
+
+    def _elided(self, opt, style) -> None:
+        """A path too long for the row loses its beginning, not its end: the file's name is what tells the rows apart, and the status glyph at the right never covers it."""
+        text_rect = style.subElementRect(QStyle.SE_ItemViewItemText, opt, opt.widget)
+        room = max(text_rect.width() - self.GLYPH_ROOM, 20)
+        opt.text = opt.fontMetrics.elidedText(opt.text, Qt.ElideLeft, room)
+
     def paint(self, painter, option, index) -> None:
         depth = self._depth(index.data() or "")
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        style = opt.widget.style() if opt.widget else QApplication.style()
         if depth:
-            opt = QStyleOptionViewItem(option)
-            self.initStyleOption(opt, index)
             opt.text = opt.text.lstrip(self.INDENT[0])
             opt.rect = option.rect.adjusted(depth * self.STEP, 0, 0, 0)
-            style = opt.widget.style() if opt.widget else QApplication.style()
+            self._elided(opt, style)
             style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
             self._tree_lines(painter, option, index, depth)
             option = opt
         else:
-            super().paint(painter, option, index)
+            self._elided(opt, style)
+            style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
         if index.data(Qt.CheckStateRole) in (Qt.PartiallyChecked, Qt.PartiallyChecked.value):
             # Light blue box: only some pages, or only some files of a group.
             opt = QStyleOptionViewItem(option)
@@ -134,6 +145,24 @@ class QueueList(QListWidget):
         self.setDefaultDropAction(Qt.MoveAction)
         self.setAcceptDrops(True)
         self.setDragEnabled(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)  # rows fit the width (long paths are shortened at the left), so no sideways scrolling to find a name
+        self.setTextElideMode(Qt.ElideLeft)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().paintEvent(event)
+        if self.count():
+            return
+        # An empty queue says what to do, in the palette's dimmed text so that it suits a light or a dark theme.
+        from PySide6.QtGui import QColor, QPainter, QPalette
+
+        from ..i18n import tid
+
+        painter = QPainter(self.viewport())
+        color = QColor(self.palette().color(QPalette.Text))
+        color.setAlpha(130)
+        painter.setPen(color)
+        painter.drawText(self.viewport().rect().adjusted(24, 24, -24, -24), int(Qt.AlignCenter | Qt.TextWordWrap), tid("queue_empty_hint"))
+        painter.end()
 
     def startDrag(self, supportedActions) -> None:  # noqa: N802 - Qt override
         items = self.selectedItems()
@@ -143,7 +172,6 @@ class QueueList(QListWidget):
         # An empty QMimeData means a real OS drop target (another app, a file manager folder) has nothing to accept, so it also reports Qt.IgnoreAction; so does dropping on some other widget of this same window (a button, the settings panel, ...) that just does not implement drag acceptance, which is not a request to remove anything. Only treat it as "dropped outside" when the cursor actually ends up outside this window; the remove zone's own drop target still removes via its own signal, unaffected.
         drag = QDrag(self)
         drag.setMimeData(QMimeData())
-        # The file's own icon follows the pointer, with the count when several.
         from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
 
         pix = QPixmap(40, 40)
@@ -244,6 +272,10 @@ class RemoveDropZone(QLabel):
 
     _CALM = ("QLabel { background: #fdecef; border: 1px dashed #e3a1ad; border-radius: 6px; padding: 5px; color: #a8495a; }"
              " QLabel:disabled { background: #f6f1f2; border-color: #e2d4d7; color: #c9b5b9; }")
+    # The same zone for a dark window: Muted red tones instead of the pale pink.
+    _CALM_DARK = ("QLabel { background: #3a2a2e; border: 1px dashed #8a4a58; border-radius: 6px; padding: 5px; color: #e0a0ae; }"
+                  " QLabel:disabled { background: #2f2a2b; border-color: #4a4042; color: #7a6a6d; }")
+    _HOT_DARK = "QLabel { background: #5a2e38; border: 1px solid #d2556b; border-radius: 6px; padding: 5px; color: #f4c4cd; }"
     _HOT = "QLabel { background: #f8c6cf; border: 1px solid #d2556b; border-radius: 6px; padding: 5px; color: #8a2236; }"
 
     def __init__(self, parent=None) -> None:
@@ -271,24 +303,34 @@ class RemoveDropZone(QLabel):
         buf.open(QIODevice.WriteOnly)
         pix.save(buf, "PNG")
         icon = "data:image/png;base64," + bytes(data.toBase64()).decode()
-        # A little smaller than the word's height, set a little apart from it.
-        self.setText(f'<img src="{icon}" width="13" height="13" style="vertical-align: middle">&nbsp;&nbsp;&nbsp;Remove')
-        self.setToolTip("Drag a queued file here, or out of the window, to remove it")
+        self._icon = icon
+        self.retranslate()
+        self.setProperty("no_tr", True)  # the word is set above, in the language in use
         self.setAcceptDrops(True)
         self.setAlignment(Qt.AlignCenter)
-        self.setStyleSheet(self._CALM)
+        self.setStyleSheet(self._calm())
+
+    def _dark(self) -> bool:
+        return self.palette().window().color().lightness() < 128
+
+    def _calm(self) -> str:
+        return self._CALM_DARK if self._dark() else self._CALM
+
+    def retranslate(self) -> None:
+        self.setText(f'<img src="{self._icon}" width="13" height="13" style="vertical-align: middle">&nbsp;&nbsp;&nbsp;{t("Remove")}')
+        self.setToolTip(t("Drag a queued file here, or out of the window, to remove it"))
 
     def dragEnterEvent(self, event) -> None:  # noqa: N802 - Qt override
         if event.source() is not None and self.isEnabled():
             event.acceptProposedAction()
-            self.setStyleSheet(self._HOT)
+            self.setStyleSheet(self._HOT_DARK if self._dark() else self._HOT)
         else:
             event.ignore()
 
     def dragLeaveEvent(self, event) -> None:  # noqa: N802 - Qt override
-        self.setStyleSheet(self._CALM)
+        self.setStyleSheet(self._calm())
 
     def dropEvent(self, event) -> None:  # noqa: N802 - Qt override
         event.acceptProposedAction()
-        self.setStyleSheet(self._CALM)
+        self.setStyleSheet(self._calm())
         self.remove_requested.emit()

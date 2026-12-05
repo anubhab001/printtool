@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import copy
+
 import os
+import sys
 from pathlib import Path
 
 import yaml
@@ -32,9 +35,12 @@ DEFAULTS: dict = {
     "on_noisy_scan": "ask",  # ask, filter or print
     "on_small_content": "ask",  # ask, zoom or print
     "presets": {},  # named sets of print settings (Advanced > Presets)
+    "signature_presets": {},  # named signature placements (Marks > Signature)
+    "watermark_presets": {},  # named watermarks (Marks > Watermark)
     "interleave_copies": False,
     "blank_page_insertion": "none",  # one of: none, before, after, both
     "stamp_timestamp": False,
+    "language": "en-US",  # a code from the languages offered in View > Language
 }
 
 # One comment per key, written above it when the file is (re)generated, so a hand-editor sees what each option does and what values it accepts without having to come back here.
@@ -60,9 +66,12 @@ _COMMENTS: dict = {
     "on_noisy_scan": "A scan with a gray veil or specks: ask, filter (text and pictures kept) or print.",
     "on_small_content": "Content in a small part of the page (a scan taken at A0, a receipt in a corner): ask, zoom (to fill the paper) or print.",
     "presets": "Named sets of print settings, saved and applied from Advanced > Presets.",
+    "signature_presets": "Named signatures: the picture, where it sits on the page, its size and the pages it goes on (Marks > Signature).",
+    "watermark_presets": "Named watermarks: picture or text, opacity, angle and size (Marks > Watermark).",
     "interleave_copies": "Round-robin one copy of each queued file at a time instead of finishing one file's copies before starting the next.",
     "blank_page_insertion": "Print an extra blank page before/after/both around every queued file; one of none, before, after, both.",
     "stamp_timestamp": "Stamp the current date/time in the bottom-right corner of every printed PDF page (PDF files only).",
+    "language": "Language of the windows and menus (en-US, bn, ...); View > Language lists them. Your own files go in the lang folder beside this file.",
 }
 
 
@@ -78,9 +87,26 @@ def _dump_commented(data: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def settings_path() -> Path:
+def app_dir() -> Path | None:
+    """The folder of the program itself when it is a built exe (None when run from Python)."""
+    return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else None
+
+
+def is_portable() -> bool:
+    """Portable: A file named `portable` beside the exe keeps the settings (and languages) there, so the whole tool can live on a pen drive."""
+    folder = app_dir()
+    return folder is not None and (folder / "portable").is_file()
+
+
+def settings_dir() -> Path:
+    if is_portable():
+        return app_dir()
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "printtool" / "settings.yaml"
+    return Path(base) / "printtool"
+
+
+def settings_path() -> Path:
+    return settings_dir() / "settings.yaml"
 
 
 def ensure_settings_file(path: Path | None = None) -> Path:
@@ -91,17 +117,35 @@ def ensure_settings_file(path: Path | None = None) -> Path:
     return path
 
 
+_loaded: dict[Path, tuple[tuple[int, int], dict]] = {}
+
+
+def _read_yaml(text: str):
+    """The file's mapping, by libyaml's C reader where there is one (ten times faster than the Python one, and this file is read on every add and every start)."""
+    return yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
 def load_defaults(path: Path | None = None) -> dict:
+    """The saved defaults over the built-in ones. The file is read again only when it has changed on disk."""
     path = path or settings_path()
-    if not path.is_file():
-        return dict(DEFAULTS)
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        info = path.stat()
+    except OSError:
+        return dict(DEFAULTS)
+    stamp = (info.st_mtime_ns, info.st_size)
+    cached = _loaded.get(path)
+    if cached is not None and cached[0] == stamp:
+        return copy.deepcopy(cached[1])
+    try:
+        data = _read_yaml(path.read_text(encoding="utf-8")) or {}
     except (yaml.YAMLError, OSError):
+        return dict(DEFAULTS)
+    if not isinstance(data, dict):
         return dict(DEFAULTS)
     merged = dict(DEFAULTS)
     merged.update({k: v for k, v in data.items() if k in DEFAULTS})
-    return merged
+    _loaded[path] = (stamp, merged)
+    return dict(merged)
 
 
 def save_defaults(data: dict, path: Path | None = None) -> None:

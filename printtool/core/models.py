@@ -25,12 +25,12 @@ class Orientation(str, Enum):
 class PrintSettings:
     """Backend-agnostic print settings. Each backend maps what it can and ignores/warns on anything it does not support."""
 
-    printer: str | None = None  # None = system default printer
+    printer: str | None = None
     copies: int = 1
     duplex: Duplex = Duplex.LONG_EDGE
-    paper_size: str | None = None  # e.g. "A4", "Letter"
+    paper_size: str | None = None
     orientation: Orientation = Orientation.AUTO
-    page_range: str | None = None  # e.g. "1-3,5"
+    page_range: str | None = None
     fit_to_page: bool = True
     collate: bool = True
     buffer_copy: bool = False  # copy to a temporary file before printing (protects removable media)
@@ -38,14 +38,16 @@ class PrintSettings:
     mirror_lr: bool = False  # mirror left-right before printing (PDF only)
     mirror_tb: bool = False  # mirror top-bottom before printing (PDF only)
     which_pages: str = "all"  # all, odd or even
-    reverse: bool = False  # last page first
+    reverse: bool = False
     booklet: bool = False  # two pages per sheet side in folding order (print both sides, fold in the middle)
     style: str = "color"  # color, gray, washed, high, low, negative, gray_negative or sepia (PDF only; core/style.py)
     # Added to each page before printing (PDF only).
     stamp_date: bool = False
     page_numbers: bool = False
-    signature: str | None = None  # path to a PNG or JPEG
-    pages_per_sheet: int = 1  # PDF pages laid out on one side of a sheet
+    signature: str | None = None
+    signature_place: dict | None = None  # a signature placed and sized by the user (core/marks.py SignaturePlace)
+    watermark: dict | None = None  # an image or text behind each page (core/marks.py Watermark)
+    pages_per_sheet: int = 1
     pages_grid: tuple[int, int] | None = None  # (columns, rows); None picks the closest fit
     # Rows of their own, top to bottom (2, 1: two pages above, one wide below); when set, it is the layout and pages_per_sheet is its total.
     pages_rows: tuple[int, ...] | None = None
@@ -73,6 +75,8 @@ class PrintSettings:
             "stamp_date": self.stamp_date,
             "page_numbers": self.page_numbers,
             "signature": self.signature,
+            "signature_place": self.signature_place,
+            "watermark": self.watermark,
             "pages_per_sheet": self.pages_per_sheet,
             "pages_grid": self.pages_grid,
             "pages_rows": self.pages_rows,
@@ -102,7 +106,6 @@ class PrintJob:
     status: JobStatus = JobStatus.PENDING
     message: str = ""
     job_id: str = field(default_factory=lambda: uuid.uuid4().hex)
-    # Order of inclusion into the queue, for the "Time included" sort.
     seq: int = field(default_factory=lambda: next(_SEQ))
     # Set when this job is a zip member not yet extracted: (zip_path, chain). `path` is a display-only stand-in until extraction actually happens, right before this job is printed.
     pending_extract: tuple[Path, tuple[str, ...]] | None = None

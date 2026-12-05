@@ -37,3 +37,16 @@ def test_ensure_settings_file_does_not_overwrite_existing(tmp_path):
     save_defaults({"buffer_copy": True}, path)
     ensure_settings_file(path)
     assert load_defaults(path)["buffer_copy"] is True
+
+
+def test_defaults_are_read_again_only_when_the_file_changes(tmp_path):
+    from printtool.core import settings
+
+    path = tmp_path / "settings.yaml"
+    path.write_text("copies_note: x\npaper_size: A3\n", encoding="utf-8")
+    assert settings.load_defaults(path)["paper_size"] == "A3"
+    loaded = settings.load_defaults(path)
+    loaded["paper_size"] = "changed by a caller"  # a caller's edit must not leak into the cache
+    assert settings.load_defaults(path)["paper_size"] == "A3"
+    path.write_text("paper_size: Letter\n", encoding="utf-8")
+    assert settings.load_defaults(path)["paper_size"] == "Letter"
