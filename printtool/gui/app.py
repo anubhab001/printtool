@@ -701,8 +701,13 @@ class MainWindow(QMainWindow):
         item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
         item.setCheckState(Qt.Checked)
         pages_count = self._job_pages(job)
-        item.setToolTip(_n(pages_count, "page") if pages_count is not None else tid("counting_pages"))
+        item.setToolTip(self._row_tip(job, _n(pages_count, "page") if pages_count is not None else tid("counting_pages")))
         return item
+
+    @staticmethod
+    def _row_tip(job: PrintJob, note: str) -> str:
+        """The full path of the file, then what is known of it (pages, or why it failed)."""
+        return f"{job.path}" + chr(10) + note if note else str(job.path)
 
     def _refresh_item_text(self, job_id: str) -> None:
         job = self.jobs.get(job_id)
@@ -712,7 +717,7 @@ class MainWindow(QMainWindow):
             item = self.file_list.item(row)
             if item.data(JOB_ID_ROLE) == job_id:
                 item.setData(STATUS_GLYPH_ROLE, STATUS_GLYPHS.get(job.status.value))
-                item.setToolTip(job.message if job.status == JobStatus.FAILED else "")
+                item.setToolTip(self._row_tip(job, job.message if job.status == JobStatus.FAILED else ""))
                 return
 
 
@@ -761,7 +766,9 @@ class MainWindow(QMainWindow):
         for row in range(self.file_list.count()):
             item = self.file_list.item(row)
             if item.data(JOB_ID_ROLE) == job_id:
-                item.setToolTip(_n(count, "page") if count is not None else tid("page_count_unknown"))
+                job = self.jobs.get(job_id)
+                note = _n(count, "page") if count is not None else tid("page_count_unknown")
+                item.setToolTip(self._row_tip(job, note) if job is not None else note)
         # Many counts arrive together: the totals and order are redone once.
         self._count_timer.start()
 

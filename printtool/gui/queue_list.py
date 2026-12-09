@@ -85,7 +85,20 @@ class StatusGlyphDelegate(QStyledItemDelegate):
         """A path too long for the row loses its beginning, not its end: the file's name is what tells the rows apart, and the status glyph at the right never covers it."""
         text_rect = style.subElementRect(QStyle.SE_ItemViewItemText, opt, opt.widget)
         room = max(text_rect.width() - self.GLYPH_ROOM, 20)
-        opt.text = opt.fontMetrics.elidedText(opt.text, Qt.ElideLeft, room)
+        fm = opt.fontMetrics
+        text = opt.text
+        cut = max(text.rfind("/"), text.rfind("\\"))
+        if cut > 0 and text[0] not in self.INDENT:
+            # The file's name first, its folder after, the folder cut in the middle where the row is short.
+            name, folder = text[cut + 1:], text[:cut]
+            gap = "   "
+            name_room = fm.horizontalAdvance(name + gap)
+            if name_room + 40 >= room:
+                opt.text = fm.elidedText(name, Qt.ElideMiddle, room)
+            else:
+                opt.text = name + gap + fm.elidedText(folder, Qt.ElideMiddle, room - name_room)
+            return
+        opt.text = fm.elidedText(text, Qt.ElideLeft, room)
 
     def paint(self, painter, option, index) -> None:
         depth = self._depth(index.data() or "")
